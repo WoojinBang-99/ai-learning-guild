@@ -1,0 +1,2201 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 학습 길드</title>
+<meta name="claude:search" content="AI 에이전트 일곱 명이 진단·수업·시험·동향 수집을 나눠 맡는 개인 학습 서비스의 데모 화면입니다. 판타지 길드 건물을 아이소메트릭 단면도로 그려 층마다 직원과 사물을 눌러 진도, 퀘스트, 명령어를 봅니다. 예시 데이터로만 동작하는 포트폴리오용 게임형 학습 대시보드입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* layout: 상단 상태 바 → 왼쪽 길드 건물 단면도(세로 스크롤, 층 버튼) + 오른쪽 탭 패널. 720px 미만은 위아래로 쌓음. 한 가지 테마(밤의 석조 길드) */
+  --night:#12141f; --stone:#1c2030; --stone-2:#262b3f; --line:#3a4262;
+  --parch:#efe4c9; --ink:#2b2418; --ink-2:#5b5038;
+  --gold:#e0b354; --ember:#e0703a; --text:#ece7da; --muted:#b9b3a1;
+  --ok:#7cc48a; --wait:#86b9ea; --boss:#c4475a; --weekly:#4fa070; --teal:#5cc0b5;
+  --font-display:"Gowun Batang", "Nanum Myeongjo", serif;
+  --font-body:"Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--night);color:var(--text);font-family:var(--font-body);font-size:15px;line-height:1.55;display:flex;flex-direction:column}
+button{font-family:inherit;font-size:14px}
+a{color:var(--gold)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.topbar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--stone)}
+.guild{font-family:var(--font-display);font-size:21px;font-weight:700}
+.hero{display:flex;gap:10px;align-items:center;flex:1;min-width:240px;flex-wrap:wrap}
+.lv{font-family:var(--font-display);font-weight:700;color:var(--gold);font-size:19px;font-variant-numeric:tabular-nums}
+.xpbar{flex:1;min-width:90px;max-width:220px;height:10px;border-radius:6px;background:#0b0d15;border:1px solid var(--line);overflow:hidden}
+.xpbar>i{display:block;height:100%;background:linear-gradient(90deg,#b7832e,var(--gold))}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;border:1px solid var(--line);background:var(--stone-2);font-size:14px;color:var(--text);white-space:nowrap}
+.chip .dot{width:8px;height:8px;border-radius:50%;background:currentColor;display:inline-block}
+button.chip{cursor:pointer}
+button.chip:hover{border-color:var(--gold)}
+.title-plate{font-family:var(--font-display);font-weight:700;padding:2px 12px;border-radius:6px;border:2px solid;font-size:15px;white-space:nowrap}
+.stats{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-variant-numeric:tabular-nums}
+.btn{cursor:pointer;border:1px solid var(--line);background:var(--stone-2);color:var(--text);padding:6px 12px;border-radius:8px;font-size:14px}
+.btn:hover{border-color:var(--gold)}
+.btn.primary{background:var(--gold);color:#1a1408;border-color:var(--gold);font-weight:700}
+.banner.news{border-color:#c9a34a;color:#f6e3a8;background:#2a2414}.banner.news ul{margin:4px 0 0;padding-left:18px}.banner.news b{color:#f2c14e}
+.banner{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 12px 0;padding:8px 12px;border:1px solid #7a4a2a;border-radius:8px;color:#f3b48a;font-size:14px;background:#2a1d18}
+.banner[hidden]{display:none}
+.fx{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,10,20,.62);cursor:pointer}
+.fx[hidden]{display:none}
+.fx-card{position:relative;width:min(360px,100%);padding:16px 18px 14px;border-radius:16px;border:2px solid #c9a34a;background:radial-gradient(ellipse at 50% 0%,#3a3018 0%,#1c1a22 75%);color:#f6e3a8;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.55),0 0 0 6px rgba(242,193,78,.12);animation:fxPop .35s cubic-bezier(.2,1.4,.4,1)}
+.fx-art{height:150px}.fx-art svg{width:100%;height:100%;overflow:visible}
+.fx-kick{font-size:14px;letter-spacing:.12em;color:#e0b354;margin-top:4px}
+.fx-card h2{font-family:var(--font-display);font-size:24px;margin:4px 0 6px;color:#fff3c4;word-break:keep-all}
+.fx-card p{margin:0 0 12px;font-size:14px;color:#e9dcb8;word-break:keep-all}
+.fx-btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.fx-btns .btn{min-height:36px;padding:6px 16px}
+.fx-count{font-size:13px;color:#b9ab86;margin-top:8px}
+@keyframes fxPop{from{transform:scale(.82);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes fxSpin{from{transform:rotate(-30deg) scale(.4);opacity:0}to{transform:rotate(0) scale(1);opacity:1}}
+@keyframes fxGlow{0%{opacity:0;transform:scale(.3)}60%{opacity:1;transform:scale(1.15)}100%{opacity:.85;transform:scale(1)}}
+@keyframes fxRise{0%{transform:translateY(70px);opacity:0}70%{transform:translateY(-6px);opacity:1}100%{transform:translateY(0)}}
+@keyframes fxSpark{0%{transform:translate(0,0) scale(.4);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1);opacity:0}}
+@keyframes fxStamp{0%{transform:scale(2.6) rotate(-18deg);opacity:0}55%{transform:scale(.92) rotate(-8deg);opacity:1}75%{transform:scale(1.06) rotate(-10deg)}100%{transform:scale(1) rotate(-10deg)}}
+@keyframes fxShake{0%,100%{transform:translate(0,0)}25%{transform:translate(-3px,1px)}50%{transform:translate(3px,-1px)}75%{transform:translate(-1px,2px)}}
+@keyframes fxUnroll{from{transform:scaleX(.05)}to{transform:scaleX(1)}}
+@keyframes fxFlip{0%{transform:scaleX(0)}60%{transform:scaleX(1.08)}100%{transform:scaleX(1)}}
+@keyframes fxShine{from{transform:translateX(-140px) skewX(-20deg)}to{transform:translateX(160px) skewX(-20deg)}}
+@keyframes fxLock{0%{transform:translateY(0)}50%{transform:translateY(-9px) rotate(0)}100%{transform:translateY(-9px) rotate(28deg)}}
+@keyframes fxNum{0%{transform:translateY(16px);opacity:0}100%{transform:translateY(0);opacity:1}}
+.fx .a{transform-box:fill-box;transform-origin:50% 50%}
+.fx .rays{animation:fxSpin 1.4s ease-out both}
+.fx .glow{animation:fxGlow 1.1s ease-out both}
+.fx .rise{animation:fxRise 1.2s cubic-bezier(.2,.9,.3,1) both}
+.fx .rise2{animation:fxRise 1.2s .15s cubic-bezier(.2,.9,.3,1) both}
+.fx .spark{opacity:0;animation:fxSpark 1.3s ease-out both}
+.fx .stamp{transform-origin:50% 50%;animation:fxStamp .9s .25s ease-out both}
+.fx .shake{animation:fxShake .25s .75s linear 2}
+.fx .unroll{transform-origin:50% 50%;animation:fxUnroll .8s ease-out both}
+.fx .flip{transform-origin:50% 50%;animation:fxFlip .8s ease-out both}
+.fx .shine{animation:fxShine 1.1s .6s ease-in-out both}
+.fx .lock{transform-origin:100% 100%;animation:fxLock .9s .7s ease-in-out both}
+.fx .num{animation:fxNum .6s .5s ease-out both}
+@media (prefers-reduced-motion: reduce){.fx-card,.fx .a,.fx .rays,.fx .glow,.fx .rise,.fx .rise2,.fx .stamp,.fx .shake,.fx .unroll,.fx .flip,.fx .shine,.fx .lock,.fx .num{animation:none!important}.fx .spark,.fx .shine{display:none}}
+.main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,7fr) minmax(320px,3fr)}
+.scene{position:relative;display:flex;min-height:0;border-right:1px solid var(--line);background:radial-gradient(ellipse at 50% 0%,#1e2440 0%,var(--night) 70%)}
+.floornav{display:flex;flex-direction:column;gap:4px;padding:10px 6px;border-right:1px solid var(--line);overflow-y:auto;background:#151826;min-width:86px}
+.floornav button{cursor:pointer;text-align:left;background:none;border:1px solid transparent;color:var(--muted);border-radius:6px;padding:4px 8px;font-size:14px;white-space:nowrap}
+.floornav button:hover{border-color:var(--line);color:var(--text)}
+.floornav button.built{color:var(--text)}
+.floornav button.cur{border-color:var(--gold);color:var(--gold)}
+.tower{flex:1;overflow:auto;padding:14px 12px 200px;scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){.tower{scroll-behavior:auto}}
+.floor{max-width:860px;margin:0 auto}
+.floor-head{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:0 4px;margin-top:4px}
+.floor-head b{font-family:var(--font-display);font-size:17px}
+.floor-head span{font-size:14px;color:var(--muted);word-break:keep-all}
+.floor svg{width:100%;height:auto;display:block}
+.obj,.npc{cursor:pointer}
+.obj:hover,.npc:hover{filter:brightness(1.25)}
+.objtag{pointer-events:none}
+.objtag rect{fill:#141826;fill-opacity:.78;stroke:#e0b354;stroke-opacity:.55;stroke-width:1}
+.objtag text{fill:#f1e6cb;font-weight:700;font-family:var(--font-body)}
+.obj:focus,.npc:focus{outline:none}
+.obj:focus-visible,.npc:focus-visible{filter:drop-shadow(0 0 3px #e0b354) brightness(1.2)}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@keyframes flick{0%,100%{opacity:.85;transform:scale(1)}50%{opacity:1;transform:scale(1.12)}}
+.working .body{animation:bob 1.6s ease-in-out infinite}
+.flame{transform-box:fill-box;transform-origin:50% 100%;animation:flick 1.3s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){.working .body,.flame{animation:none}}
+.dialog{position:absolute;left:100px;right:16px;bottom:14px;display:flex;gap:14px;padding:12px 14px;background:#f1e6cb;color:var(--ink);border:3px solid #6b4a2c;border-radius:12px;box-shadow:0 8px 30px #000a;max-width:760px;margin:0 auto}
+.dialog[hidden]{display:none}
+.dlg-portrait{flex:0 0 76px;height:92px;background:#e2d3ad;border-radius:8px;border:1px solid #c9b88f}
+.dlg-portrait svg{width:100%;height:100%}
+.dialog.obj-mode .dlg-portrait{display:none}
+.dlg-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.dlg-name{font-family:var(--font-display);font-weight:700;font-size:17px;padding-right:28px;word-break:keep-all}
+.dlg-name small{font-family:var(--font-body);font-weight:400;font-size:14px;color:var(--ink-2);margin-left:6px}
+.dlg-text{font-size:15px;max-height:9.5em;overflow-y:auto}
+.dlg-text ul{margin:4px 0;padding-left:18px}
+.dlg-choices{display:flex;gap:6px;flex-wrap:wrap}
+.dlg-choices button{cursor:pointer;background:#2b2418;color:var(--parch);border:0;border-radius:8px;padding:6px 12px}
+.dlg-choices button.ghost{background:transparent;color:var(--ink);border:1px solid #8b7a55}
+.dlg-close{position:absolute;top:6px;right:8px;cursor:pointer;background:none;border:0;color:var(--ink);font-size:22px;line-height:1;padding:2px 6px}
+.panel{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--stone)}
+.tabs{display:flex;border-bottom:1px solid var(--line);overflow-x:auto}
+.tab{flex:1;cursor:pointer;background:none;border:0;color:var(--muted);padding:11px 6px;white-space:nowrap;border-bottom:2px solid transparent}
+.tab[aria-selected="true"]{color:var(--gold);border-bottom-color:var(--gold)}
+.pane{padding:14px 16px 24px;overflow-y:auto;flex:1}
+h2{font-family:var(--font-display);font-size:19px;margin:0 0 6px;text-wrap:balance}
+h3{font-size:14px;color:var(--muted);font-weight:500;margin:18px 0 8px;letter-spacing:.02em}
+.lead{color:var(--muted);margin:0 0 12px;font-size:14px}
+.list{display:flex;flex-direction:column;gap:10px}
+.card{background:var(--parch);color:var(--ink);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;border:1px solid #cdbb90}
+.card.featured{border:2px solid var(--gold);box-shadow:0 0 0 3px #e0b35433}
+.card .meta{color:var(--ink-2);font-size:14px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.card h4{margin:0;font-size:17px;line-height:1.4;font-weight:700;word-break:keep-all;overflow-wrap:anywhere}
+.card.featured h4{font-size:19px;font-family:var(--font-display)}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tag{font-size:14px;padding:0 9px;border-radius:999px;background:#ddcca4;color:#3a2f1c;white-space:nowrap;line-height:1.7}
+.tag.boss{background:#7a2433;color:#ffe3e3}
+.tag.weekly{background:#22553d;color:#d6f5e2}
+.tag.check{background:#24465e;color:#dff1ff}
+.tag.dev-phone{background:#dcefd6;color:#1f4a26}
+.tag.dev-pc{background:#dde4f4;color:#24335c}
+.tag.dev-both{background:#f3e9c4;color:#4f3d0c}
+.tag.slot{background:#2b2418;color:var(--parch);font-weight:700}
+.tag.feat{background:var(--gold);color:#2b1d05;font-weight:700}
+.xp{font-size:15px;color:#7a5718;font-weight:700;font-variant-numeric:tabular-nums}
+.card .btn{background:#2b2418;color:var(--parch);border-color:#2b2418}
+.card .btn.open-claude,.btn.open-claude{background:var(--gold);color:#1a1408;border-color:var(--gold);font-weight:700;text-decoration:none}
+.row .open-claude{margin-left:-2px}
+.dlg-choices .open-claude{border-radius:8px;padding:6px 12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.progress{height:9px;border-radius:5px;background:#0b0d15;overflow:hidden;border:1px solid var(--line)}
+.progress>i{display:block;height:100%;background:var(--ok)}
+.gauge{height:8px;border-radius:5px;background:#cdbb90;overflow:hidden}
+.gauge>i{display:block;height:100%;background:#7a5718}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.filters .chip[aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}
+.notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.note{position:relative;background:var(--parch);color:var(--ink);border-radius:6px;padding:16px 12px 10px;display:flex;flex-direction:column;gap:6px;border-top:5px solid}
+.note b{font-size:15px;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}
+.note .who{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--ink-2)}
+.face{width:22px;height:22px;flex:0 0 22px}
+.stamp{width:62px;height:62px;flex:0 0 62px;border-radius:50%;border:3px solid;display:grid;place-items:center;font-family:var(--font-display);font-weight:700;font-size:15px;transform:rotate(-12deg)}
+.comm{display:flex;gap:12px;align-items:center}
+.comm .body{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.locked{opacity:.62}
+.cmd{font-size:14px;background:#e3d5b3;border-radius:6px;padding:6px 8px;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+.staff-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.staff-btn{cursor:pointer;text-align:left;border:1px solid var(--line);background:var(--stone-2);color:var(--text);border-radius:10px;padding:8px 10px;display:flex;gap:8px;align-items:center}
+.staff-btn:hover{border-color:var(--gold)}
+.staff-btn b{font-family:var(--font-display);font-size:15px;display:block}
+.staff-btn span{font-size:14px;color:var(--muted)}
+.back{margin-bottom:10px}
+.fallback{width:100%;min-height:60px;margin-top:6px;font-family:inherit;font-size:14px;background:#fff8e6;color:var(--ink);border-radius:6px;border:1px solid #c9b88f}
+.gear{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gear .card{padding:8px 10px;gap:2px}
+.gear .card b{font-size:15px}
+.ladder{display:flex;flex-direction:column;gap:6px}
+.ladder div{display:flex;justify-content:space-between;gap:8px;padding:4px 10px;border-radius:6px;border:2px solid;background:var(--stone-2);font-size:14px}
+.ladder div.now{background:#3a3220}
+.zoom-reset{display:none}
+.zoom-reset[hidden]{display:none!important}
+.maze{position:absolute;inset:10px;z-index:5;display:flex;flex-direction:column;max-width:780px;margin:0 auto;background:#161a28;border:2px solid #6b4a2c;border-radius:12px;box-shadow:0 10px 40px #000c;overflow:hidden}
+.maze[hidden]{display:none}
+.mz-head{position:relative;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 44px 10px 14px;border-bottom:1px solid var(--line);background:var(--stone)}
+.mz-head b{font-family:var(--font-display);font-size:18px;margin-right:4px}
+.mz-chip{font-size:14px;padding:1px 10px;border-radius:999px;border:1px solid var(--line);background:var(--stone-2);color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.mz-close{position:absolute;top:8px;right:8px;cursor:pointer;background:none;border:0;color:var(--text);font-size:24px;line-height:1;padding:0 6px}
+.mz-body{flex:1;overflow-y:auto;padding:14px 16px 18px}
+.mz-lead{margin:0 0 8px;color:var(--text)}
+.mz-rec{margin:0 0 10px;color:var(--gold);font-size:14px}
+.mz-note{margin:8px 0;padding:8px 12px;border-radius:8px;background:#2a1d18;border:1px solid #7a4a2a;color:#f3c8a8;font-size:14px}
+.mz-check{margin:10px 0;padding:12px 14px;border-radius:10px;border:1px solid #c9a227;background:#c9a2271a}
+.mz-check b{color:#f2c14e;font-family:var(--font-display);font-size:16px}
+.mz-check p{margin:6px 0 8px;font-size:14px;color:var(--muted)}
+.trlist{margin:4px 0 6px;padding-left:18px;font-size:14px}
+.trlist li{margin:2px 0}
+.mis-card{display:grid;gap:4px}
+.mis-card .w{color:#8a4652;text-decoration:line-through;text-decoration-thickness:1px}
+.mis-card .r{color:#2f6a46;font-weight:600}
+.story{white-space:pre-line;line-height:1.75;font-family:var(--font-display);font-size:16px}
+.weeknav{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:6px 0}
+.mz-empty{margin:10px 0;padding:12px 14px;border-radius:10px;border:1px dashed #8b6a3c;color:var(--muted)}
+.mz-empty b{color:var(--text);font-family:var(--font-display);font-size:16px}
+.mz-empty p{margin:6px 0 0;font-size:14px}
+.mz-h{margin:14px 0 8px;font-size:14px;color:var(--muted);font-weight:500}
+.mz-scopes{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.mz-scope{cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:10px;border:1px solid #cdbb90;background:var(--parch);color:var(--ink)}
+.mz-scope b{font-family:var(--font-display);font-size:16px}
+.mz-scope span{font-size:13px;color:var(--ink-2)}
+.mz-scope:hover{border-color:var(--gold);box-shadow:0 0 0 2px #e0b35455}
+.mz-depth{display:flex;gap:4px;margin:2px 0 4px}
+.mz-depth i{flex:1;height:12px;border-radius:3px;background:#2a2f40;border:1px solid var(--line)}
+.mz-depth i.on{background:linear-gradient(180deg,#f0cd78,#b7832e);border-color:#e0b354}
+.mz-depth i.lock{background:repeating-linear-gradient(45deg,#1a1d2a 0 4px,#262b3f 4px 8px);border-style:dashed;opacity:.7}
+.mz-bands{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:12px}
+.mz-meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.mz-ai{font-size:13px;padding:0 9px;border-radius:999px;border:1px solid var(--teal);color:var(--teal)}
+.mz-q{font-size:17px;font-weight:500;margin:8px 0 12px;line-height:1.6}
+.mz-opts{display:flex;flex-direction:column;gap:8px}
+.mz-opt{display:flex;gap:10px;align-items:flex-start;text-align:left;cursor:pointer;background:var(--stone-2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px;line-height:1.5}
+.mz-opt:hover:not(:disabled){border-color:var(--gold)}
+.mz-opt:disabled{cursor:default}
+.mz-opt .mz-n{flex:0 0 22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#12141f;color:var(--muted);font-size:13px}
+.mz-opt.right{border-color:var(--ok);background:#1d3527}
+.mz-opt.right .mz-n{background:var(--ok);color:#10261a}
+.mz-opt.picked:not(.right){border-color:var(--ember);background:#3a2419}
+.mz-why{margin-top:12px;padding:10px 14px;border-radius:10px;background:var(--parch);color:var(--ink)}
+.mz-why p{margin:6px 0}
+.mz-src{font-size:13px;color:var(--ink-2)}
+.mz-src a{color:#7a4a12}
+.mz-wait{margin:18px 0;color:var(--wait)}
+.mz-result{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:10px;background:var(--parch);color:var(--ink)}
+.mz-result b{font-family:var(--font-display);font-size:19px}
+.mz-title{font-weight:700;color:#7a4a12}
+.mz-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.mz-foot{margin:12px 0 0;font-size:13px;color:var(--muted)}
+@media (max-width:719px){
+  .maze{inset:6px}
+  /* 폰: 미궁이 열려 있는 동안은 장면 대신 미궁 상자가 내용 높이만큼 늘어나고, 아래 패널은 밀려난다 */
+  .scene.mz-on{height:auto}
+  .scene.mz-on .tower,.scene.mz-on .floornav{display:none}
+  .scene.mz-on .maze{position:static;margin:6px;max-width:none}
+  .scene.mz-on .mz-body{overflow:visible}
+  .mz-q{font-size:16px}
+  html,body{height:auto}
+  body{display:block}
+  .main{display:block}
+  .scene{flex-direction:column;height:66vh;height:66svh;border-right:0;border-bottom:1px solid var(--line)}
+  .floornav{flex-direction:row;border-right:0;border-bottom:1px solid var(--line);overflow-x:auto;min-width:0}
+  .tower{padding-bottom:220px}
+  /* 폰: 처음엔 화면 폭에 맞추고, 두 손가락으로 1~2.5배 확대(--z). 확대하면 가로·세로로 끌어 이동 */
+  .tower{touch-action:pan-x pan-y}
+  .floor{max-width:none}
+  .floor svg{width:calc(100% * var(--z,1));max-width:none}
+  .zoom-reset{display:block;position:absolute;right:10px;bottom:10px;z-index:4;cursor:pointer;padding:6px 12px;border-radius:999px;border:1px solid var(--gold);background:#1c2030e6;color:var(--gold);font-size:14px}
+  .dialog{left:8px;right:8px;bottom:8px}
+  .dlg-portrait{flex-basis:60px;height:76px}
+  .guild{font-size:17px}
+  .xpbar{flex-basis:100%;max-width:none;order:9}
+  .xptxt{font-size:13px!important}
+  .guild{flex-basis:100%}
+  /* 폰 상단 바 압축 (M6 UI): 예시로 보기·새로고침은 데이터 상태 창 안에 있다 */
+  .topbar{padding:8px 12px;gap:6px 10px}
+  .hero{gap:8px;min-width:0;flex-basis:100%}
+  .stats .btn{display:none}
+  .stats .chip{font-size:13px;padding:2px 8px}
+  .lv{font-size:17px}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id="brickR" width="26" height="14" patternUnits="userSpaceOnUse" patternTransform="skewY(26.565)"><rect width="26" height="14" fill="#383d55"/><path d="M0 .5H26M0 7.5H26M13 0V7M2 7V14" stroke="#272b3d" stroke-width="1.3"/></pattern>
+    <pattern id="brickL" width="26" height="14" patternUnits="userSpaceOnUse" patternTransform="skewY(-26.565)"><rect width="26" height="14" fill="#2f3448"/><path d="M0 .5H26M0 7.5H26M13 0V7M2 7V14" stroke="#22263a" stroke-width="1.3"/></pattern>
+    <pattern id="stoneR" width="30" height="18" patternUnits="userSpaceOnUse" patternTransform="skewY(26.565)"><rect width="30" height="18" fill="#2c303d"/><path d="M0 .5H30M0 9.5H30M18 0V9M6 9V18" stroke="#1d2029" stroke-width="1.5"/></pattern>
+    <pattern id="stoneL" width="30" height="18" patternUnits="userSpaceOnUse" patternTransform="skewY(-26.565)"><rect width="30" height="18" fill="#252833"/><path d="M0 .5H30M0 9.5H30M18 0V9M6 9V18" stroke="#191b24" stroke-width="1.5"/></pattern>
+    <pattern id="planks" width="40" height="13" patternUnits="userSpaceOnUse" patternTransform="skewY(26.565)"><rect width="40" height="13" fill="#5b4430"/><path d="M0 .5H40M28 0V13" stroke="#45331f" stroke-width="1.2"/></pattern>
+    <pattern id="planks2" width="40" height="13" patternUnits="userSpaceOnUse" patternTransform="skewY(26.565)"><rect width="40" height="13" fill="#4d3b2b"/><path d="M0 .5H40M12 0V13" stroke="#3a2c1e" stroke-width="1.2"/></pattern>
+    <pattern id="flag" width="52" height="26" patternUnits="userSpaceOnUse"><rect width="52" height="26" fill="#30323e"/><polygon points="26,1 51,13 26,25 1,13" fill="#383a48" stroke="#24262f" stroke-width="1.2"/></pattern>
+    <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><rect width="8" height="8" fill="#171a26"/><line x1="0" y1="0" x2="0" y2="8" stroke="#e0b354" stroke-width="2" opacity=".3"/></pattern>
+    <linearGradient id="sky-dawn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a6aa8"/><stop offset="1" stop-color="#f0a77a"/></linearGradient>
+    <linearGradient id="sky-day" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5aa0e0"/><stop offset="1" stop-color="#bfe3f7"/></linearGradient>
+    <linearGradient id="sky-dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b3a78"/><stop offset="1" stop-color="#e07a4a"/></linearGradient>
+    <linearGradient id="sky-night" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1030"/><stop offset="1" stop-color="#26306a"/></linearGradient>
+    <radialGradient id="fireglow"><stop offset="0" stop-color="#ffcf6a" stop-opacity=".55"/><stop offset="1" stop-color="#ffcf6a" stop-opacity="0"/></radialGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+</svg>
+
+<header class="topbar">
+  <div class="guild">AI 학습 길드</div>
+  <div class="hero" id="hero"></div>
+  <div class="stats" id="stats"></div>
+</header>
+<div class="banner" id="banner" hidden></div>
+<div class="banner news" id="news" hidden role="status"></div>
+<div class="fx" id="fx" hidden role="dialog" aria-modal="true" aria-labelledby="fxTitle"><div class="fx-card" id="fxCard"><div class="fx-art" id="fxArt" aria-hidden="true"></div><div class="fx-kick" id="fxKick"></div><h2 id="fxTitle"></h2><p id="fxSub"></p><div class="fx-btns"><button class="btn primary" type="button" id="fxGo">보러 가기</button><button class="btn" type="button" id="fxNext">닫기</button></div><div class="fx-count" id="fxCount"></div></div></div>
+<main class="main">
+  <section class="scene" aria-label="길드 건물 단면도">
+    <nav class="floornav" id="floornav" aria-label="층 이동"></nav>
+    <div class="tower" id="tower"></div>
+    <button class="zoom-reset" id="zoomReset" type="button" hidden>화면 폭에 맞추기</button>
+    <div class="dialog" id="dialog" hidden role="dialog" aria-labelledby="dlgName">
+      <div class="dlg-portrait" id="dlgPortrait"></div>
+      <div class="dlg-body">
+        <div class="dlg-name" id="dlgName"></div>
+        <div class="dlg-text" id="dlgText"></div>
+        <div class="dlg-choices" id="dlgChoices"></div>
+      </div>
+      <button class="dlg-close" id="dlgClose" type="button" aria-label="대화 닫기">×</button>
+    </div>
+    <div class="maze" id="maze" hidden role="dialog" aria-labelledby="mzTitle"></div>
+  </section>
+  <aside class="panel" id="panel">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="pane" id="pane" role="tabpanel"></div>
+  </aside>
+</main>
+<script>
+/* AI 학습 길드 v0.6.0 (M15, 2026-11-29): 곡선 E·방 레벨 달성률·의뢰 필요 개념 행·훈련장 3·7·21·60일·숙련도 사이 진척·월간 기억 점검·Anki 카드·고친 착각 도감·주간 연대기·이야기 조각·E4 계측 — 바이블 D-062 */
+
+/* ---------- 시간 도구 ---------- */
+const DAY = 864e5;
+let now = new Date();
+const kst = d => new Date(d.getTime() + 9*3600e3);
+const iso = ms => new Date(ms).toISOString();
+const mondayOf = d => { const k = kst(d); const wd = (k.getUTCDay()+6)%7; return new Date(Date.UTC(k.getUTCFullYear(),k.getUTCMonth(),k.getUTCDate()-wd)); };
+const mmdd = d => String(d.getUTCMonth()+1).padStart(2,"0")+"/"+String(d.getUTCDate()).padStart(2,"0");
+const ymd = d => d.toISOString().slice(0,10);
+function timeOfDay(){ const h = kst(new Date()).getUTCHours(); return h<5?"night":h<9?"dawn":h<17?"day":h<21?"dusk":"night"; }
+const TOD_NAME = {dawn:"아침", day:"낮", dusk:"저녁", night:"밤"};
+
+/* ---------- 예시 데이터 (Notion rows 형식과 같은 모양) ---------- */
+const monday = mondayOf(now);
+const DEMO = {
+  units: [
+    {"userDefined:ID":"1","유닛":"진단 A: 수학 (선형대수·확률·미적분)","담당":"시험관","Phase":"P0","상태":"완료","유형":"시험","크기":"M","예상 시간(분)":60,"실제 시간(분)":70,"순서":1,"자료":"15문항 + 짧은 유도 2개","영역":"[\"D0 기반\"]","date:완료일:start":ymd(new Date(now-2*DAY)),"메모":"한 일: 수학 진단<br />막힌 점: 경사하강 한 스텝<br />다음에 볼 것: 벡터 노름<br />사전 질문 1/3 → 사후 3/3 · 확인 질문 4/5 · 연결 1/1<br />착각: L2 노름이 절댓값의 합이다 → 절댓값의 합은 L1, L2는 제곱합의 제곱근"},
+    {"userDefined:ID":"2","유닛":"환경 1: Python·uv·VS Code·git 설치","담당":"실습 코치","Phase":"P0","상태":"진행 중","유형":"환경","크기":"M","예상 시간(분)":60,"순서":2,"자료":"실습 코치가 단계별 안내","영역":"[\"D0 기반\"]"},
+    {"userDefined:ID":"3","유닛":"진단 B: Python 코딩 과제 3개","기기":"PC","담당":"시험관","Phase":"P0","상태":"대기","유형":"시험","크기":"M","예상 시간(분)":60,"순서":3,"자료":"로컬에서 풀고 코드 제출. 환경 1 이후","영역":"[\"D0 기반\"]"},
+    {"userDefined:ID":"4","유닛":"진단 C: ML·AI 개념 적응형 20문항","담당":"시험관","Phase":"P0","상태":"대기","유형":"시험","크기":"M","예상 시간(분)":45,"순서":4,"자료":"금융 석사 배경 확인 포함","영역":"[\"D1 고전 ML\",\"D2 딥러닝 기초\"]"},
+    {"userDefined:ID":"5","유닛":"환경 2: PyTorch + CUDA 설치, RTX 4060 동작 확인","담당":"실습 코치","Phase":"P0","상태":"대기","유형":"환경","크기":"M","예상 시간(분)":45,"순서":5,"자료":"간단한 행렬곱 벤치마크","영역":"[\"D0 기반\"]"},
+    {"userDefined:ID":"6","유닛":"환경 3: Anki 설치 + FSRS 설정","담당":"실습 코치","Phase":"P0","상태":"대기","유형":"환경","크기":"S","예상 시간(분)":20,"순서":6,"자료":"용어집 CSV 가져오기 형식 확인","영역":"[\"D0 기반\"]"},
+    {"userDefined:ID":"7","유닛":"진단 결과 리뷰 + Phase 1 유닛 확정","담당":"플래너","Phase":"P0","상태":"대기","유형":"복습","크기":"S","예상 시간(분)":25,"순서":7,"자료":"지식 맵 초기화 결과를 보고 Phase 1 범위 결정","영역":"[\"D0 기반\",\"D1 고전 ML\"]"},
+    {"userDefined:ID":"8","유닛":"[주간] 월드 뉴스 "+mmdd(monday)+" 주","담당":"동향 스카우트","Phase":"동향","상태":"대기","유형":"복습","크기":"S","예상 시간(분)":20,"순서":0,"자료":"동향 브리핑 "+ymd(monday)+" 노트를 스카우트와 함께 읽기 (trend-scout)","영역":"[]"}
+  ],
+  knowledge: [
+    {"개념":"D0 기반 (Python·NumPy·pandas, 개발 도구, 수학)","영역":"D0 기반","현재 레벨":"L1","목표 레벨":"L3"},
+    {"개념":"pandas merge (조인 종류)","영역":"D0 기반","현재 레벨":"L2","목표 레벨":"L2"},
+    {"개념":"pandas groupby·집계","영역":"D0 기반","현재 레벨":"L1","목표 레벨":"L2"},
+    {"개념":"NumPy 축(axis) 집계","영역":"D0 기반","현재 레벨":"L2","목표 레벨":"L3"},
+    {"개념":"벡터 노름 (L1·L2·L∞)","영역":"D0 기반","현재 레벨":"L1","목표 레벨":"L2"},
+    {"개념":"D1 고전 ML","영역":"D1 고전 ML","현재 레벨":"L1","목표 레벨":"L3"},
+    {"개념":"D2 딥러닝 기초","영역":"D2 딥러닝 기초","현재 레벨":"미진단","목표 레벨":"L3"},
+    {"개념":"D3 Transformer·LLM 내부","영역":"D3 LLM 내부","현재 레벨":"미진단","목표 레벨":"L4"},
+    {"개념":"D4 LLM 응용 엔지니어링","영역":"D4 LLM 응용","현재 레벨":"미진단","목표 레벨":"L4"},
+    {"개념":"D5 비전·멀티모달·생성","영역":"D5 비전·생성","현재 레벨":"미진단","목표 레벨":"L2"},
+    {"개념":"D6 강화학습","영역":"D6 강화학습","현재 레벨":"미진단","목표 레벨":"L2"},
+    {"개념":"D7 특화 응용","영역":"D7 특화 응용","현재 레벨":"미진단","목표 레벨":"L2"},
+    {"개념":"D8 MLOps·시스템","영역":"D8 MLOps","현재 레벨":"미진단","목표 레벨":"L3"},
+    {"개념":"D9 안전·해석가능성·규제","영역":"D9 안전·규제","현재 레벨":"미진단","목표 레벨":"L1"}
+  ],
+  notes: [
+    {"제목":"어텐션은 왜 '가중 평균'인가 (상담사의 답)","유형":"개념 정리","작성자":"지식 상담사","작성일":iso(now-5*3600e3),"Phase":"P0","영역":"[\"D3 LLM 내부\"]","url":"#"},
+    {"제목":"진단 A 결과: 수학","유형":"시험 결과","작성자":"시험관","작성일":iso(now-20*3600e3),"Phase":"P0","url":"#"},
+    {"제목":"동향 브리핑 "+ymd(monday)+": 오픈 가중치 추론 모델 경쟁","유형":"동향 브리핑","작성자":"동향 스카우트","작성일":iso(monday.getTime()),"Phase":"동향","url":"#"},
+    {"제목":"환경 구축 전 체크리스트","유형":"학습 가이드","작성자":"실습 코치","작성일":iso(now-3*DAY),"Phase":"P0","영역":"[\"D0 기반\"]","url":"#"},
+    {"제목":"벡터 노름 L1·L2·L∞","유형":"개념 정리","작성자":"튜터","작성일":iso(now-20*DAY),"Phase":"P0","영역":"[\"D0 기반\"]","url":"#"},
+    {"제목":"확인 퀴즈 "+ymd(kst(new Date(now-12*DAY)))+": 벡터 노름","유형":"시험 결과","작성자":"시험관","작성일":iso(now-12*DAY),"Phase":"P0","url":"#",
+     _body:"## 범위 노트\n- [벡터 노름 L1·L2·L∞](#) · 7일\n\n## 고친 착각\n- 착각: Ridge가 계수를 정확히 0으로 만든다 → 정확히 0을 만드는 것은 Lasso(L1), Ridge는 작게 줄이기만 한다\n"}
+  ],
+  terms: Array.from({length:37},(_,i)=>({"용어":"term "+i,"영역":["D0 기반","D1 고전 ML","D2 딥러닝 기초"][i%3],"Anki 내보냄": i<22?"__YES__":"__NO__", "처음 등장": i<5?"AIUNIT-1":""}))
+};
+
+/* ---------- 길드 설정 ---------- */
+const DOMAINS = [
+  {k:"D0 기반", room:"기초 공방", open:-1, slot:"장화"},
+  {k:"D1 고전 ML", room:"데이터 분석실", open:-1, slot:"장갑"},
+  {k:"D2 딥러닝 기초", room:"신경망 작업실", open:1, slot:"갑옷"},
+  {k:"D3 LLM 내부", room:"모델 엔진실", open:2, slot:"투구"},
+  {k:"D4 LLM 응용", room:"에이전트 개발실", open:3, slot:"검"},
+  {k:"D5 비전·생성", room:"스튜디오", open:4, slot:"망토"},
+  {k:"D6 강화학습", room:"시뮬레이션실", open:4, slot:"방패"},
+  {k:"D7 특화 응용", room:"특화 프로젝트실", open:4, slot:"반지"},
+  {k:"D8 MLOps", room:"배포 관제실", open:5, slot:"허리띠"},
+  {k:"D9 안전·규제", room:"감사실", open:5, slot:"부적"}
+];
+const TOWER = [
+  {id:"T1", name:"탑 1층", rooms:["D0 기반","D1 고전 ML"], need:-1},
+  {id:"T2", name:"탑 2층", rooms:["D2 딥러닝 기초"], need:1},
+  {id:"T3", name:"탑 3층", rooms:["D3 LLM 내부"], need:2},
+  {id:"T4", name:"탑 4층", rooms:["D4 LLM 응용"], need:3},
+  {id:"T5", name:"탑 5층", rooms:["D5 비전·생성","D6 강화학습","D7 특화 응용"], need:4},
+  {id:"T6", name:"탑 6층", rooms:["D8 MLOps","D9 안전·규제"], need:5}
+];
+const TIER = ["","나무","강철","룬","전설"];
+const TIER_COL = ["","#a0703f","#b9c2cc","#62b6ff","#f2c14e"];
+const TITLES = [
+  {n:"견습생", need:-2, cond:"시작", col:"#c08a55"},
+  {n:"모험가", need:0, cond:"P0 완료", col:"#8a929c"},
+  {n:"용사", need:2, cond:"P2 완료", col:"#d3d9e1"},
+  {n:"영웅", need:3, cond:"P3 완료", col:"#f2c14e"},
+  {n:"길드 마스터", need:4, cond:"P4 완료 (길드 본부를 직접 짓다)", col:"#b678ff"},
+  {n:"전설", need:6, cond:"P6 완료", col:"#fff3b0"}
+];
+const NOTE_TYPES = ["번역본","학습 가이드","논문 해설","개념 정리","시험 결과","동향 브리핑"];
+const TYPE_COL = {"번역본":"#4fa070","학습 가이드":"#4a86c8","논문 해설":"#c0608e","개념 정리":"#c9a227","시험 결과":"#8e6bc0","동향 브리핑":"#d9822b"};
+/* v0.6.0(M15, D-062): need = 필요 개념 행(지식 맵 `개념`과 글자 그대로)·레벨. 모두 그 레벨 이상이면 해금.
+   need가 없거나 지식 맵에 없는 행이 있으면 영역 방 레벨(lv)로 판정한다. 표 원본은 게임화 설계 5절 ① */
+const COMMISSIONS = [
+  {n:"내 학습 기록 분석 리포트 (pandas)", d:"D0 기반", lv:2, dom:"생산성", need:[["pandas merge (조인 종류)",2],["pandas groupby·집계",2],["NumPy 축(axis) 집계",2]]},
+  {n:"신용 부도 예측 모델", d:"D1 고전 ML", lv:2, dom:"금융", need:[["로지스틱 회귀·교차 엔트로피",2],["분류 지표 (정밀도·재현율·임계값)",2],["교차검증·데이터 분할 (시계열 포함)",2]]},
+  {n:"제조 불량 예측과 원인 분석", d:"D1 고전 ML", lv:3, dom:"제조", need:[["트리 앙상블 (랜덤 포레스트·그래디언트 부스팅)",3],["분류 지표 (정밀도·재현율·임계값)",3],["교차검증·데이터 분할 (시계열 포함)",3]]},
+  {n:"RTX 4060으로 이미지 분류기 직접 학습", d:"D2 딥러닝 기초", lv:2, dom:"의료 영상(공개 데이터)"},
+  {n:"미니 GPT 문장 생성기", d:"D3 LLM 내부", lv:2, dom:"콘텐츠"},
+  {n:"내 학습 노트 RAG 챗봇", d:"D4 LLM 응용", lv:2, dom:"생산성"},
+  {n:"리뷰 감성 분석 + 요약 에이전트", d:"D4 LLM 응용", lv:2, dom:"커머스"},
+  {n:"이 오피스에 AI 비서 붙이기", d:"D4 LLM 응용", lv:3, dom:"생산성"},
+  {n:"모델 API 배포 + 모니터링", d:"D8 MLOps", lv:2, dom:"공통"}
+];
+const STAFF = [
+  {id:"scout", name:"동향 스카우트", epithet:"", role:"동향 스카우트", own:"동향 스카우트", col:"#2E8B57", impl:"스킬 trend-scout + 예약 작업 「AI 길드 월드 뉴스」 · 월요일 08:50 발행·휴대폰 알림", at:{f:"LK",x:3.0,y:2.3}, rest:{f:"LK",x:1.1,y:3.1},
+   desc:"월요일마다 이번 주 AI 소식을 모아서 주간 퀘스트 「월드 뉴스」로 가판대에 붙여. 기한은 없으니까 편할 때 와!",
+   idle:"망루에서 바람 냄새 맡는 중이야. 다음 소식은 월요일에 들고 올게!",
+   cmds:[{t:"주간 퀘스트 하자", lv:1},{t:"지난 주 월드 뉴스 하자", lv:1},{t:"trend-scout로 이번 주 월드 뉴스 발행해줘", lv:1}]},
+  {id:"tutor", name:"튜터", epithet:"", role:"튜터", own:"튜터", col:"#2F5DA8", impl:"스킬 ai-tutor", at:{f:"2F",x:3.5,y:1.9}, rest:{f:"2F",x:0.9,y:3.9},
+   desc:"커리큘럼 유닛을 한국어로 가르치고 확인 질문으로 마무리하네. 핵심 용어는 원문 그대로 두지.",
+   idle:"칠판을 닦아 두고 차를 한 잔 하는 중일세.",
+   cmds:[{t:"공부하자", lv:1},{t:"ai-tutor로 {유닛 ID} 진행하자.", lv:1},{t:"ai-tutor로 {개념} 파인만 모드 하자. 내가 먼저 설명할게, 빈틈을 찾아줘.", lv:1},{t:"ai-tutor로 용어집 Anki 내보내기 하자", lv:1}]},
+  {id:"paper", name:"논문 해설가", epithet:"", role:"논문 해설가", own:"논문 해설가", col:"#B04A7A", impl:"스킬 paper-explainer", at:{f:"2F",x:8.8,y:3.0}, rest:{f:"2F",x:6.2,y:4.1},
+   desc:"논문을 원문 순서대로 따라가는 순차 해설 노트를 만듭니다. 그림과 핵심 수식은 직접 보시도록 짚어 드립니다.",
+   idle:"서고에서 오래된 두루마리를 정리하고 있습니다.",
+   cmds:[{t:"paper-explainer로 {유닛 ID} 진행하자.", lv:1},{t:"paper-explainer로 이 논문 순차 해설 노트 만들어줘: {URL}", lv:1},{t:"[심층 조사] 유닛 하자", lv:1},{t:"paper-explainer로 이 두 논문 비교 해설 노트 만들어줘: {URL1} {URL2}", lv:10}]},
+  {id:"examiner", name:"시험관", epithet:"", role:"시험관", own:"시험관", col:"#8A8F98", impl:"스킬 ai-examiner · 튜터와 다른 새 채팅에서", at:{f:"B1",x:5.8,y:2.2}, rest:{f:"B1",x:10.2,y:4.3},
+   desc:"상태 확인(진단)과 보스전(관문 시험)을 맡고 있소. 숙련도는 내 시험으로만 오르오. 시험은 공부한 채팅과 다른 새 채팅에서 보시오.",
+   idle:"철문 앞에서 방패를 닦고 있소.",
+   cmds:[{t:"진단 A 시작", lv:1},{t:"ai-examiner로 {시험 유닛 ID} 시작하자", lv:1},{t:"훈련장 복습 하자", lv:1},{t:"ai-examiner로 재평가 하자", lv:1},{t:"ai-examiner로 {영역} 모의 기술 면접 30분 하자.", lv:20}]},
+  {id:"coach", name:"실습 코치", epithet:"", role:"실습 코치", own:"실습 코치", col:"#D9822B", impl:"스킬 lab-coach", at:{f:"2F",x:12.7,y:3.1}, rest:{f:"2F",x:15.0,y:3.6},
+   desc:"환경 구축, 구현 과제, 의뢰, 코드 리뷰, 디버깅 힌트는 다 나한테 맡겨! 정답보다 힌트부터 줄게.",
+   idle:"화덕 불씨만 살려 두고 잠깐 쉬는 중이야.",
+   cmds:[{t:"lab-coach로 {유닛 ID} 도와줘", lv:1},{t:"lab-coach로 이 에러 힌트만 줘: {에러 내용}", lv:1},{t:"lab-coach로 의뢰 '{의뢰 이름}' 수락할게", lv:1},{t:"lab-coach로 이 코드 실무 기준으로 리뷰해줘: {저장소·파일}", lv:15}]},
+  {id:"guide", name:"안내원", epithet:"", role:"안내원", own:null, col:"#2A8C8C", impl:"스킬 guild-guide · 읽기 전용", at:{f:"1F",x:10.9,y:3.3}, helper:true,
+   desc:"길드의 규칙, 명령어, 진도에 대한 질문에 답해 드립니다. 기록은 읽기만 하고 바꾸지 않습니다.",
+   cmds:[{t:"안내원, {무엇}은 어떻게 해?", lv:1},{t:"안내원, 내 진도 어때?", lv:1},{t:"안내원, 명령어 보여줘", lv:1},{t:"안내원, 이거 바꾸고 싶어: {내용}", lv:1}]},
+  {id:"explainer", name:"지식 상담사", epithet:"", role:"지식 상담사", own:"지식 상담사", col:"#2C4F8C", impl:"스킬 ai-explainer", at:{f:"1F",x:14.7,y:2.8}, helper:true,
+   desc:"커리큘럼과 상관없이 궁금한 AI 개념을 천천히 풀어 드려요. 경험치나 레벨과는 상관없어요.",
+   cmds:[{t:"상담사, {개념}이 뭐야?", lv:1},{t:"상담사, {개념} 이해가 안 돼. 더 쉽게 설명해줘.", lv:1},{t:"상담사, 방금 설명 용어집에 넣어줘", lv:1}]}
+];
+const OPS_CMDS = ["프로젝트 지식의 13_Phase전환_절차.md로 Phase {N} 리뷰 + Phase {N+1} 유닛 확정 진행하자","프로젝트 지식의 12_4주회고_양식.md로 4주 회고 하자","chat-handoff 넘기기 모드로 M{n} 마무리하자","중간 저장","프로젝트 지식의 PROJECT_BIBLE.md와 HANDOFF_M{n}으로 chat-handoff 받기 모드를 진행해줘."];
+const CHARTER = ["벌점, 기한, 스트릭은 없어요. 쉬어도 다음 날 그대로 이어져요.","숙련도는 시험관만 올려요. 경험치는 진행 기록이에요.","퀘스트 보드에서 생각날 때 하나만 골라도 충분해요.","핵심 용어는 원문 그대로, 설명은 한국어로.","시험은 공부한 채팅과 다른 새 채팅에서 봐요."];
+
+/* ---------- 계산 ---------- */
+const PHASES = ["P0","P1","P2","P3","P4","P5","P6"];
+const ANKI_CMD = "ai-tutor로 용어집 Anki 내보내기 하자";
+const DONE = s => s==="완료"||s==="건너뜀";
+const num = v => Number(v)||0;
+const lvNum = s => (s&&/^L\d$/.test(s))?Number(s[1]):0;
+/* 시험 구분 (M5): 진단 = 상태 확인(보스 아님), 그 밖의 유형=시험 = 보스전. 보스전 결과는 메모의 "결과: 통과 / 결과: 미통과" */
+const isCheck = u => !!u && u["유형"]==="시험" && /^진단/.test((u["유닛"]||"").trim());
+const isBoss = u => !!u && u["유형"]==="시험" && !isCheck(u);
+const bossResult = u => { const m = /결과\s*[:：]\s*(미통과|통과)/.exec(u["메모"]||""); return m ? m[1] : null; };
+/* 크기 이름은 화면에 쓰지 않고 NPC 대사에서만 쓴다 (M5) */
+const SIZE_NAME = {S:"소형 퀘스트", M:"중형 퀘스트", L:"대형 퀘스트"};
+const qName = u => !u ? "퀘스트" : isBoss(u) ? "보스전" : isCheck(u) ? "상태 확인" : (u["유닛"]||"").startsWith("[주간]") ? "주간 퀘스트" : (SIZE_NAME[u["크기"]]||"퀘스트");
+/* 곡선 E (v0.6.0, M15 D-062): 레벨 n→n+1 필요 XP = 50·n, 누적 25·L·(L−1). 옛 곡선 round(60·n^1.2) */
+function levelFromXP(xp){let lv=1,cum=0;for(;;){const need=50*lv;if(cum+need>xp)return{lv,cur:xp-cum,need};cum+=need;lv++;}}
+function unitId(u){return "AIUNIT-"+u["userDefined:ID"];}
+function noteTime(n){ return new Date(n["작성일"]||n.createdTime||0); }
+/* M12(D-058)·v0.5.8(D-060): 선수 유닛(같은 DB 관계) 판정. 값은 페이지 URL의 JSON 배열 문자열. 대기·진행 중인 선수가 하나라도 있으면 미충족.
+   퀘스트 보드의 PC·폰 카드는 선수 충족 유닛만 고른다 */
+const pageKey = s => (String(s||"").replace(/-/g,"").match(/[0-9a-f]{32}/i)||[""])[0].toLowerCase();
+function relOk(u, all){
+  let a = []; try { a = JSON.parse(u["선수 유닛"]||"[]"); } catch(e){ a = []; }
+  if(!Array.isArray(a) || !a.length) return true;
+  const keys = new Set(a.map(pageKey));
+  return !all.some(x => keys.has(pageKey(x.url)) && !DONE(x["상태"]));
+}
+/* 이야기 조각 7편 (v0.6.0, D-062 ⑨): claude/15_이야기조각_초안.md 글 그대로. 생성하지 않는다. 열린 수 = 레벨 ≥ lv인 조각 */
+const STORIES = [{"lv": 5, "t": "망루에서 온 첫 편지", "b": "나 스카우트야. 망루 꼭대기에서 이 편지를 바람에 실어 보내.\n이 길드가 처음 생긴 날을 아는 사람은 이제 없어. 남은 건 망루 기둥에 새겨진 한 줄뿐이야. \"모르는 것을 부끄러워하지 말고, 아는 척을 부끄러워하라.\"\n나는 매주 바람이 실어 오는 소식을 골라. 대부분은 금방 흩어지는 먼지고, 진짜 중요한 건 몇 개 안 돼. 그걸 골라내는 눈은 하루아침에 생기지 않더라. 너도 지금 그 눈을 기르는 중이야. 다섯 번째 계단을 올랐다는 건, 이제 바람 소리와 소문을 조금씩 구별하기 시작했다는 뜻이고.\n다음에 망루에 들르면 망원경 한번 들여다봐. 멀리 있는 게 생각보다 가까워 보일 거야."}, {"lv": 10, "t": "서원의 등불", "b": "튜터일세. 자네가 열 번째 계단에 올랐다기에 오래된 이야기를 하나 꺼내 보려 하네.\n내 지팡이 끝의 수정은 원래 빛나지 않았네. 아주 옛날, 한 제자가 내 설명을 듣고 이렇게 물었지. \"그건 알겠는데, 왜 꼭 그래야 합니까?\" 나는 그 물음에 답하지 못했고, 사흘 밤을 서원에서 책을 뒤졌네. 답을 찾은 날 새벽, 수정에 처음으로 불이 들어왔지.\n그 뒤로 알게 되었네. 이 등불은 내가 무언가를 설명할 때가 아니라, 누군가 \"왜?\"라고 물을 때 밝아진다는 것을. 자네가 수업 중에 멈춰서 되물을 때마다 서원이 조금 환해졌다네. 그러니 앞으로도 마음껏 묻게나."}, {"lv": 15, "t": "고서의 여백", "b": "해설가입니다. 서고의 오래된 책을 펼치면 여백에 낯선 손글씨가 남아 있을 때가 있습니다. \"여기서 막혔다\", \"그림 3을 먼저 볼 것\", \"이 식은 앞 장의 결과를 쓴다.\"\n처음에는 책을 더럽힌 낙서라 여겼습니다. 그런데 어려운 장에서 길을 잃을 때마다 저를 건져 준 것은 본문이 아니라 그 여백이었습니다. 이름도 모르는 앞선 독자들이 자기가 넘어진 자리에 작은 표지를 꽂아 둔 셈이지요.\n학습자 님이 도감에 남기신 노트와 고친 착각들도 같은 일을 합니다. 언젠가 다시 그 개념 앞에 섰을 때, 그 기록이 학습자 님을 먼저 기다리고 있을 것입니다. 열다섯 번째 계단까지 오신 길에도 그런 표지가 꽤 쌓였습니다."}, {"lv": 20, "t": "모루의 불씨", "b": "코치가야! 스무 번째 계단이라니, 대장간에서 축하주 대신 쇳물 한 바가지 끓였어.\n이 모루의 불은 한 번도 꺼진 적이 없대. 길드를 세운 사람이 첫 연장을 두드리던 날 붙인 불씨를 지금까지 이어 온 거래. 근데 비밀 하나 알려 줄까? 처음 몇 년 동안 그 사람이 만든 칼은 전부 휘었대. 휜 칼을 버리지 않고 벽에 걸어 뒀는데, 지금 대장간 뒷벽에 있는 녹슨 칼들이 바로 그거야.\n나는 일이 안 풀리는 날이면 그 벽을 봐. 에러 메시지도 휜 칼이랑 똑같아. 어디서 휘었는지 알려 주는 표시거든. 네가 지금까지 고친 버그들도 다 어딘가에 걸려 있는 셈이야. 자, 불 계속 올리자!"}, {"lv": 25, "t": "철문 뒤의 방패", "b": "시험관요. 말이 짧은 건 이해해 주시오.\n내 방패에 난 흠집은 모두 도전자들이 남긴 것이오. 처음엔 흠집 하나하나가 문을 지키지 못한 흔적 같아 매일 닦았소. 어느 날 한 도전자가 말했소. \"그 흠집, 내가 처음 왔을 때 낸 거요. 이번엔 통과하러 왔소.\"\n그날 알았소. 철문은 사람을 막으려고 있는 문이 아니오. 어디까지 왔는지 스스로 확인하게 하는 문이오. 미통과는 끝이 아니라, 다음에 무엇을 가져와야 하는지 알려 주는 표시요.\n나는 다시 온 도전자의 이름을 따로 적어 두오. 그 목록은 생각보다 기오. 스물다섯 번째 계단에 선 그대 이름도, 이미 거기 적혀 있소."}, {"lv": 30, "t": "샘과 서고의 약속", "b": "안내원입니다. 오늘은 상담사와 함께 쓴 편지를 전해 드립니다.\n길드에는 기억을 맡은 곳이 두 군데 있습니다. 서고는 정해진 것을 잊지 않게 지키고, 지혜의 샘은 아직 정해지지 않은 물음을 길어 올립니다. 둘은 오래전에 약속했다고 합니다. 서고에 없는 답은 샘에 묻고, 샘에서 길어 올린 답이 단단해지면 서고에 꽂아 두자고요.\n최근 규약서 맨 뒷장에서 쪽지 한 장을 찾았습니다. 은퇴한 알림 담당이 남긴 것이었습니다. \"이제 학습자는 내 알림 없이도 스스로 길을 고릅니다. 그래서 등불을 내려놓습니다.\" 서른 번째 계단에 선 지금, 그 말이 맞았다고 기록해 둡니다.\n(상담사가 덧붙입니다: 샘물은 퍼 갈수록 맑아져요.)"}, {"lv": 35, "t": "비어 있는 설계도", "b": "학습자에게. 이 편지는 길드의 모든 직원이 함께 씁니다.\n길드 본부 지하 금고에는 설계도 한 권이 있습니다. 첫 장부터 거의 끝까지 이 길드를 세운 사람의 그림이 빼곡한데, 마지막 몇 장만은 비어 있습니다. 첫 장 귀퉁이에 이렇게 적혀 있습니다. \"이 장들은 여기까지 올라온 사람이 채운다.\"\n오랫동안 아무도 그 장을 펼치지 않았습니다. 망루의 바람, 서원의 등불, 고서의 여백, 모루의 불씨, 철문의 방패, 샘과 서고. 그 모든 것을 직접 지나온 사람만이 무엇을 그려 넣을지 알 수 있기 때문입니다.\n이제 금고 열쇠를 건넵니다. 무엇을 그릴지는 학습자가 정합니다. 우리는 늘 그랬듯, 각자의 자리에서 기다리겠습니다."}];
+const storyOpen = lv => STORIES.filter(x => lv >= x.lv).length;
+/* ---------- M15 (v0.6.0, D-062) 보조 계산 ---------- */
+const kday = d => kst(d instanceof Date ? d : new Date(d)).toISOString().slice(0,10);   /* KST 날짜 YYYY-MM-DD */
+const dayAdd = (s, n) => { const d = new Date(s+"T00:00:00Z"); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); };
+const dayDiff = (a, b) => Math.round((new Date(a+"T00:00:00Z") - new Date(b+"T00:00:00Z"))/DAY);   /* a − b (일) */
+const memoText = u => String(u["메모"]||"").replace(/<br\s*\/?>/gi, "\n");
+/* 메모 넷째 줄: "사전 질문 a/n → 사후 b/n · 확인 질문 c/m · 연결 x/1" (D-042·D-057) */
+function memoStat(u){
+  const t = memoText(u), g = re => { const m = re.exec(t); return m ? [num(m[1]), num(m[2])] : null; };
+  return {pre: g(/사전\s*질문\s*(\d+)\s*\/\s*(\d+)/), post: g(/사후\s*(\d+)\s*\/\s*(\d+)/), chk: g(/확인\s*질문\s*(\d+)\s*\/\s*(\d+)/), link: g(/연결\s*(\d)\s*\/\s*(1)/)};
+}
+const MIS_RE = /^\s*[-*•]?\s*착각\s*[:：]\s*(.+?)\s*(?:→|->)\s*(.+?)\s*$/;
+function memoMis(u){ return memoText(u).split("\n").map(l => MIS_RE.exec(l)).filter(Boolean).map(m => [m[1], m[2]]); }
+const normT = s => unescMd(String(s||"")).replace(/[\\\[\]()「」『』"'`*_#·:：.,\-–—\s]/g, "").toLowerCase();
+/* 확인 퀴즈 노트 본문 해석: "## 범위 노트"(링크 ID·제목) 우선, 없으면 옛 "## 범위"의 「제목」("제외" 줄 빼고). "## 고친 착각" 줄 */
+function parseQuiz(text){
+  const t = unescMd(String(text||"")), out = {ids:[], titles:[], mis:[]};
+  const secs = {}; let cur = null;
+  t.split("\n").forEach(l => { const h = /^\s*#{2,3}\s+(.+?)\s*$/.exec(l); if(h){ cur = h[1].replace(/<[^>]+>/g,"").trim(); secs[cur] = []; } else if(cur) secs[cur].push(l); });
+  const key = k => Object.keys(secs).find(x => x.replace(/\s/g,"").startsWith(k));
+  const scope = key("범위노트") || key("범위");
+  if(scope){
+    secs[scope].filter(l => !/^\s*[-*]?\s*제외/.test(l)).forEach(l => {
+      (l.match(/[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}/gi)||[]).forEach(id => out.ids.push(id.replace(/-/g,"").toLowerCase()));
+      let m; const re1 = /\[([^\]]+)\]\(/g; while((m = re1.exec(l))) out.titles.push(m[1]);
+      const re2 = /「([^」]+)」/g; while((m = re2.exec(l))) out.titles.push(m[1]);
+      const re3 = /<mention-page[^>]*>([^<]+)<\/mention-page>/g; while((m = re3.exec(l))) out.titles.push(m[1]);
+    });
+  }
+  const ms = key("고친착각");
+  if(ms) secs[ms].forEach(l => { const m = /^\s*[-*•]?\s*(?:착각\s*[:：]\s*)?(.+?)\s*(?:→|->)\s*(.+?)\s*$/.exec(l); if(m && m[1] && m[2]) out.mis.push([m[1], m[2]]); });
+  return out;
+}
+/* 퀴즈 노트 해석 결과 캐시: 퀴즈 노트는 바뀌지 않으므로 db data/users/<id>/qscope 에 저장하고, 없는 것만 notion-fetch로 읽는다 */
+const QZ = {ref:null, data:{v:1, q:{}}, busy:false, fail:{}};
+const qzKey = n => pageKey(n.url) || normT(n["제목"]);
+function qzGet(n){ if(n._body !== undefined) return parseQuiz(n._body); return QZ.data.q[qzKey(n)] || null; }
+async function qzEnsure(quizzes){
+  if(QZ.busy || !LIVE.mcp || isDemo()) return;
+  const todo = quizzes.filter(n => n.url && !QZ.data.q[qzKey(n)] && !QZ.fail[qzKey(n)]);
+  if(!todo.length) return;
+  QZ.busy = true;
+  for(const n of todo.slice(0, 8)){
+    try { const r = parseQuiz(payloadText(await LIVE.mcp.callTool(NOTION, "notion-fetch", {id:n.url}))); QZ.data.q[qzKey(n)] = {...r, at:kstDay()}; }
+    catch(e){ QZ.fail[qzKey(n)] = true; }
+  }
+  if(QZ.ref) QZ.ref.set(QZ.data).catch(()=>{});
+  QZ.busy = false; schedule();
+}
+const quizDay = n => { const m = /(\d{4}-\d{2}-\d{2})/.exec(n["제목"]||""); return m ? m[1] : kday(noteTime(n)); };
+function quizCovers(q, n){
+  if(!q) return false;
+  const k = pageKey(n.url); if(k && q.ids.includes(k)) return true;
+  const t = normT(n["제목"]); if(!t) return false;
+  return q.titles.some(x => { const s = normT(x); if(!s) return false; if(s===t) return true; const [a,b] = s.length<t.length ? [s,t] : [t,s]; return a.length >= 6 && b.includes(a); });
+}
+const TRAIN_IV = [3,7,21,60], TRAIN_MAX = 5;
+const firstAppear = t => { const m = /AIUNIT-(\d+)/i.exec(String(t["처음 등장"]||"")); return m ? "AIUNIT-"+m[1] : ""; };
+function compute(data){
+  now = new Date();
+  const units = (data.units||[]).slice().sort((a,b)=>num(a["순서"])-num(b["순서"])), notes = (data.notes||[]).slice().sort((a,b)=>noteTime(b)-noteTime(a)), terms = data.terms||[];
+  /* M10(v0.5.2): Phase "의뢰"도 "동향"처럼 챕터 진도·메뉴·페이스에서 뺀다(의뢰는 선택 과제라 챕터 완료를 막지 않는다) */
+  const core = units.filter(u => u.Phase!=="동향" && u.Phase!=="의뢰");
+  const openComm = units.filter(u => (u.Phase==="의뢰" || (u["유닛"]||"").startsWith("[의뢰]")) && !DONE(u["상태"]));
+  const weekly = units.filter(u => (u["유닛"]||"").startsWith("[주간]"));
+  let xp = 0, bosses = 0, bossFails = 0;
+  units.forEach(u => { if(u["상태"]==="완료"){ xp += num(u["예상 시간(분)"]); if(isBoss(u)){ const r = bossResult(u); if(r==="통과"){ xp += 300; bosses++; } else if(r==="미통과") bossFails++; } } });
+  const L = levelFromXP(xp);
+  const phaseUnits = p => core.filter(u=>u.Phase===p);
+  const phaseDone = p => phaseUnits(p).length>0 && phaseUnits(p).every(u=>DONE(u["상태"]));
+  let doneUpTo = -1; for(let i=0;i<PHASES.length;i++){ if(phaseDone(PHASES[i])) doneUpTo=i; else break; }
+  let curIdx = PHASES.findIndex(p => phaseUnits(p).some(u => !DONE(u["상태"])));
+  if(curIdx<0) curIdx = Math.min(doneUpTo+1, PHASES.length-1);
+  const phase = PHASES[curIdx];
+  const inPhase = phaseUnits(phase);
+  const tot = inPhase.reduce((a,u)=>a+num(u["예상 시간(분)"]),0);
+  const done = inPhase.filter(u=>u["상태"]==="완료").reduce((a,u)=>a+num(u["예상 시간(분)"]),0);
+  const pct = tot?Math.round(done/tot*100):0;
+  const since = now - 14*DAY;
+  const recentMin = core.filter(u => u["상태"]==="완료" && u["date:완료일:start"] && new Date(u["date:완료일:start"])>=since).reduce((a,u)=>a+num(u["실제 시간(분)"]),0);
+  const perDay = recentMin>0 ? recentMin/14 : 15*60/7;
+  const eta = new Date(now.getTime() + Math.max(0,tot-done)/perDay*DAY);
+  const paceNote = recentMin>0 ? "최근 14일 페이스" : "주 15시간 가정";
+  const phaseStat = PHASES.map((p,i)=>({p, done: phaseDone(p), cur: i===curIdx, has: phaseUnits(p).length>0}));
+  // 숙련도 (방 레벨)
+  /* v0.6.0(M15, D-062): 방 레벨 = floor(영역 목표 레벨 × 달성률), 달성률 = Σ min(현재, 목표) ÷ Σ 목표(개념 행, 미진단 = 0, 개념 행이 없으면 영역 행).
+     옛 규칙(개념 행 평균의 내림)은 목표가 L1·L2인 행이 섞이면 모두 채워도 영역 목표에 못 닿았다. */
+  const doneOf = u => u["상태"]==="완료";
+  const rooms = DOMAINS.map(d => {
+    const rows = (data.knowledge||[]).filter(r => r["영역"]===d.k);
+    const areaRow = rows.find(r => /^D\d\s/.test(r["개념"]||""));
+    const concepts = rows.filter(r => r!==areaRow);
+    const use = concepts.length ? concepts : (areaRow ? [areaRow] : rows);
+    const target = areaRow ? lvNum(areaRow["목표 레벨"]) : Math.max(0,...rows.map(r=>lvNum(r["목표 레벨"])));
+    const sumT = use.reduce((a,r)=>a+lvNum(r["목표 레벨"]),0);
+    const sumC = use.reduce((a,r)=>a+Math.min(lvNum(r["현재 레벨"]), lvNum(r["목표 레벨"])),0);
+    const rate = sumT ? sumC/sumT : 0;
+    const lv = Math.min(4, Math.floor(target*rate + 1e-9));
+    const diag = rows.some(r => r["현재 레벨"] && r["현재 레벨"]!=="미진단");
+    const open = d.open<0 || doneUpTo >= d.open;
+    const mine = units.filter(u => doneOf(u) && domsOf(u["영역"]).includes(d.k));
+    const st = {post:[0,0], chk:[0,0], link:[0,0]};
+    mine.forEach(u => { const m = memoStat(u); ["post","chk","link"].forEach(k => { if(m[k]){ st[k][0]+=m[k][0]; st[k][1]+=m[k][1]; } }); });
+    return {...d, lv, target, diag, open, rows: use, rate, sumC, sumT, doneUnits: mine.length, memo: st};
+  });
+  const roomOf = k => rooms.find(r=>r.k===k);
+  // 퀘스트 보드 (v0.5.8, D-060): 시간 슬롯(15분·1시간·2시간+)·요일 규칙·오늘의 추천 없음.
+  // 진행 중 → 이어서. PC 카드 = 기기 PC·폰·PC, 폰 카드 = 기기 폰·폰·PC 대기 유닛 중 선수 충족·순서가 가장 빠른 것.
+  // 두 카드가 같은 유닛이면 "PC·폰 모두" 한 장 + 폰 후보 중 그다음 유닛 한 장(사용자 요청 2026-11-23).
+  const waiting = core.filter(u=>u["상태"]==="대기").sort((a,b)=>num(a["순서"])-num(b["순서"]));
+  const inprog = core.filter(u=>u["상태"]==="진행 중");
+  const ready = waiting.filter(u=>relOk(u,units));
+  const pcU = ready.find(u=>devOf(u)!=="폰"), phU = ready.find(u=>devOf(u)!=="PC");
+  /* v0.5.4(M10): 복습은 메뉴에서 분리해 "훈련장" 카드로 따로 보인다(15분 선택지는 늘 커리큘럼).
+     복습 대상 = 최근 3일의 수업 노트(유형 번역본·학습 가이드·논문 해설·개념 정리 — 스킬 규칙상 확인 질문으로 끝난다).
+     남은 복습 = 마지막 확인 퀴즈 노트(제목 "확인 퀴즈"로 시작, 시험관) 뒤에 생긴 대상 노트. 오늘(KST) 확인 퀴즈가 있으면 "오늘 복습 완료".
+     아침 푸시도 같은 규칙. Anki 복습은 기록이 없어 안내만 한다. */
+  /* v0.6.0(M15, D-062): 훈련장 간격 일정. 대상 노트를 작성일(KST) + 3·7·21·60일째에 띄운다.
+     단계 k 완료 = 예정일 당일 이후 확인 퀴즈 노트의 범위 노트에 그 노트가 있음(한 번의 퀴즈가 밀린 단계를 함께 채운다).
+     남은 복습 = 예정일이 온 미완료 단계가 있는 노트. 한 번에 최대 5개, 예정일이 이른 순. ai-examiner 모드 3과 같은 규칙(P-13). */
+  const today = kday(now);
+  const quizzes = notes.filter(n => (n["제목"]||"").startsWith("확인 퀴즈"));
+  const qParsed = quizzes.map(n => ({n, day: quizDay(n), q: qzGet(n)}));
+  const trainSrc = notes.filter(n => REVIEW_TYPES.has(n["유형"]));
+  const due = [], upcoming = [];
+  trainSrc.forEach(n => {
+    const d0 = kday(noteTime(n)), cov = qParsed.filter(x => quizCovers(x.q, n)).map(x => x.day);
+    let firstDue = null, next = null, doneN = 0;
+    TRAIN_IV.forEach((iv, k) => { const dd = dayAdd(d0, iv); const ok = cov.some(q => q >= dd); if(ok) doneN++; else if(dd <= today){ if(!firstDue) firstDue = dd; } else if(!next) next = {day:dd, k}; });
+    if(firstDue) due.push({n, day:firstDue, done:doneN}); else if(next) upcoming.push({n, day:next.day, k:next.k});
+  });
+  due.sort((a,b) => a.day < b.day ? -1 : a.day > b.day ? 1 : 0); upcoming.sort((a,b) => a.day < b.day ? -1 : 1);
+  const qLoading = !isDemo() && qParsed.some(x => !x.q && !QZ.fail[qzKey(x.n)]);
+  const train = {todo: due.slice(0, TRAIN_MAX), dueN: due.length, next: upcoming[0] || null, nextN: upcoming[0] ? upcoming.filter(x=>x.day===upcoming[0].day).length : 0,
+    doneToday: quizzes.some(n => quizDay(n)===today), loading: qLoading};
+  /* 고친 착각 도감 (D-062 ⑦): 유닛 메모의 "착각:" 줄 + 확인 퀴즈 노트 "## 고친 착각" 절. 고친 수로만 보인다(I-03) */
+  const mis = [];
+  units.forEach(u => memoMis(u).forEach(([w,r]) => mis.push({w, r, src:u["유닛"]||unitId(u), url:u.url, day: u["date:완료일:start"] || "", from:"unit"})));
+  qParsed.forEach(x => (x.q ? x.q.mis : []).forEach(([w,r]) => mis.push({w, r, src:x.n["제목"], url:x.n.url, day:x.day, from:"quiz"})));
+  mis.sort((a,b) => a.day < b.day ? 1 : a.day > b.day ? -1 : 0);
+  /* 월간 기억 점검 재료 (D-062 ⑩): 작성 14일 이상 지난 대상 노트 + 처음 등장 유닛 완료 14일 이상 지난 용어. 자유 도전 재료는 그대로 */
+  const uById = {}; units.forEach(u => uById[unitId(u)] = u);
+  const old14 = trainSrc.filter(n => dayDiff(today, kday(noteTime(n))) >= 14);
+  const terms14 = terms.filter(t => { const u = uById[firstAppear(t)]; const d = u && u["date:완료일:start"]; return d && dayDiff(today, d.slice(0,10)) >= 14; });
+  const openWeekly = weekly.filter(u=>!DONE(u["상태"])).sort((a,b)=>(b["유닛"]>a["유닛"]?1:-1));
+  const menu = [];
+  inprog.forEach(u=>menu.push({slot:"▶ 이어서", units:[u]}));
+  if(pcU && pcU===phU){
+    menu.push({slot:"💻📱 PC·폰 모두", units:[pcU]});
+    const ph2 = ready.find(u=>devOf(u)!=="PC" && u!==pcU);
+    if(ph2) menu.push({slot:"📱 폰이라면", units:[ph2]});
+  } else {
+    if(pcU) menu.push({slot:"💻 PC라면", units:[pcU]});
+    if(phU) menu.push({slot:"📱 폰이라면", units:[phU]});
+  }
+  openWeekly.deep = units.filter(u => (u["유닛"]||"").startsWith("[심층 조사]") && !DONE(u["상태"])).length;
+  // 직원 상태
+  const top3 = waiting.slice(0,3);
+  const state = {};
+  let restI = 0;
+  STAFF.forEach(s => {
+    const work = units.find(u=>u["담당"]===s.own && u["상태"]==="진행 중");
+    const isMine = n => s.id==="scout" ? n["유형"]==="동향 브리핑" : n["작성자"]===s.own;
+    const recent = notes.filter(n => isMine(n) && now-noteTime(n) < DAY)[0];
+    const next = s.id==="scout" ? openWeekly[0] : top3.find(u=>u["담당"]===s.own);
+    let st;
+    if(work) st = {k:"작업 중", text:work["유닛"], u:work};
+    else if(recent) st = {k:"방금", text:recent["제목"]};
+    else if(next) st = {k:"대기", text:next["유닛"], u:next};
+    else st = {k:"휴식", text: s.idle || "자기 자리에서 쉬는 중"};
+    if(s.helper && st.k==="휴식") st = {k:"안내 중", text: s.id==="guide"?"규약서를 펼쳐 두고 기다리는 중":"샘가에서 질문을 기다리는 중"};
+    let at = s.at;
+    if(st.k==="휴식" && s.rest) at = s.rest;
+    const mineNext = core.filter(u=>u["담당"]===s.own && !DONE(u["상태"])).sort((a,b)=>num(a["순서"])-num(b["순서"])).slice(0,3);
+    const out = notes.filter(isMine).slice(0,3);
+    state[s.id] = {...st, at, units: s.id==="scout"?openWeekly.slice(0,3):mineNext, out};
+  });
+  const titleIdx = TITLES.reduce((a,t,i)=> doneUpTo>=t.need ? i : a, 0);
+  const gear = rooms.map(r => ({slot:r.slot, k:r.k, room:r.room, tier:Math.min(r.lv,4), name: r.lv>0 ? TIER[Math.min(r.lv,4)]+" "+r.slot : null}));
+  const comms = COMMISSIONS.map(c => {
+    /* M10: 의뢰 하나 = 마일스톤 유닛 여러 개 가능. 트로피는 그 의뢰 유닛이 모두 완료됐을 때 */
+    const mine = units.filter(u => (u["유닛"]||"").startsWith("[의뢰] "+c.n));
+    const doneU = mine.length>0 && mine.every(u => u["상태"]==="완료");
+    const active = mine.some(u => !DONE(u["상태"]));
+    const have = (roomOf(c.d)||{}).lv||0;
+    /* v0.6.0: 필요 개념 행이 모두 지식 맵에 있으면 그 행들로, 아니면 방 레벨로 판정 */
+    const rowsK = data.knowledge||[], find = nm => rowsK.find(r => normT(r["개념"])===normT(nm));
+    const need = (c.need||[]).map(([nm, lv]) => { const r = find(nm); return {nm, lv, have: r ? Math.min(lvNum(r["현재 레벨"]), 4) : null}; });
+    const byRows = need.length>0 && need.every(x => x.have!==null);
+    const unlocked = byRows ? need.every(x => x.have >= x.lv) : have>=c.lv;
+    const prog = byRows ? need.reduce((a,x)=>a+Math.min(x.have,x.lv),0) / need.reduce((a,x)=>a+x.lv,0) : Math.min(1, have/c.lv);
+    return {...c, have, unlocked, byRows, needRows: need, prog, done:!!doneU, active:!!active};
+  });
+  const ach = [
+    ["첫 퀘스트", units.some(u=>u["상태"]==="완료")],
+    ["첫 보스 통과", bosses>0],
+    ["첫 의뢰 완료", comms.some(c=>c.done)],
+    ["첫 주간 퀘스트", weekly.some(u=>u["상태"]==="완료")],
+    ["챕터 완료", doneUpTo>=0]
+  ];
+  const bossWait = core.filter(u=>isBoss(u) && !DONE(u["상태"])).sort((a,b)=>num(a["순서"])-num(b["순서"]));
+  const examWait = core.filter(u=>u["유형"]==="시험" && !DONE(u["상태"])).sort((a,b)=>num(a["순서"])-num(b["순서"]));
+  const byType = {}; NOTE_TYPES.forEach(t=>byType[t]=notes.filter(n=>n["유형"]===t).length);
+  const briefing = notes.find(n=>n["유형"]==="동향 브리핑");
+  const anki = terms.filter(t=>t["Anki 내보냄"]==="__YES__"||t["Anki 내보냄"]===true).length;
+  const coachWork = units.filter(u=>u["담당"]==="실습 코치" && u["상태"]==="진행 중").length;
+  const tutorQueue = core.filter(u=>u["담당"]==="튜터" && !DONE(u["상태"])).length;
+  /* B1 "다음 보스전까지 n/m" (D-062 ⑤): 다음 보스전의 선수 유닛 중 완료 수 */
+  const nb = bossWait[0];
+  let bossPre = null;
+  if(nb){ let a = []; try { a = JSON.parse(nb["선수 유닛"]||"[]"); } catch(e){ a = []; } if(Array.isArray(a) && a.length){ const ks = new Set(a.map(pageKey)); const pre = units.filter(x => ks.has(pageKey(x.url))); bossPre = {u:nb, n: pre.filter(x=>DONE(x["상태"])).length, m: a.length}; } }
+  const unsent = Math.max(0, terms.length - anki);
+  /* 주간 연대기 (D-062 ⑧): 월~일(KST). 감소 비교·연속 기록·목표 대비 부족분은 보이지 않는다(I-03) */
+  const weekOf = day => { const d = new Date(day+"T00:00:00Z"); return dayAdd(day, -((d.getUTCDay()+6)%7)); };
+  const cday = u => String(u["date:완료일:start"]||"").slice(0,10);
+  const thisMon = weekOf(today);
+  const doneDays = units.filter(u => doneOf(u) && cday(u)).map(cday).sort();
+  const nW = Math.max(1, Math.min(52, Math.floor(dayDiff(thisMon, weekOf(doneDays[0] || today))/7) + 1));
+  const checksAll = (MREC.data && Array.isArray(MREC.data.checks)) ? MREC.data.checks : [];
+  const minDay = arr => arr.filter(Boolean).sort()[0] || null;
+  const firsts = [
+    ["첫 퀘스트 완료", doneDays[0] || null],
+    ["첫 보스전 통과", minDay(units.filter(u => doneOf(u) && isBoss(u) && bossResult(u)==="통과").map(cday))],
+    ["첫 주간 퀘스트", minDay(weekly.filter(doneOf).map(cday))],
+    ["첫 의뢰 완료", minDay(comms.filter(c=>c.done).map(c => units.filter(u => (u["유닛"]||"").startsWith("[의뢰] "+c.n)).map(cday).sort().pop()))],
+    ["첫 확인 퀴즈", minDay(qParsed.map(x=>x.day))],
+    ["첫 월간 기억 점검", checksAll[0] ? checksAll[0].date : null]
+  ];
+  const weeks = [];
+  for(let w=0; w<nW; w++){
+    const mon = dayAdd(thisMon, -7*w), end = dayAdd(mon, 7), inW = d => !!d && d >= mon && d < end;
+    const done = units.filter(u => doneOf(u) && inW(cday(u))).sort((a,b) => cday(a) < cday(b) ? -1 : 1);
+    const pp = done.reduce((a,u) => { const m = memoStat(u); if(m.pre && m.post){ a[0]+=m.pre[0]; a[1]+=m.post[0]; a[2]+=m.pre[1]; } return a; }, [0,0,0]);
+    const ck = checksAll.filter(c => inW(c.date));
+    weeks.push({mon, label: mon.slice(5).replace("-","/"), done, min: done.filter(u=>u.Phase!=="동향").reduce((a,u)=>a+num(u["실제 시간(분)"]),0),
+      newTerms: terms.filter(t => { const u = uById[firstAppear(t)]; return u && doneOf(u) && inW(cday(u)); }).length,
+      mis: done.reduce((a,u)=>a+memoMis(u).length,0) + qParsed.filter(x=>inW(x.day)).reduce((a,x)=>a+(x.q?x.q.mis.length:0),0),
+      quiz: qParsed.filter(x=>inW(x.day)).length, scout: pp[2] ? {pre:pp[0], post:pp[1], n:pp[2]} : null,
+      firsts: firsts.filter(f => inW(f[1])).map(f=>f[0]), checks: ck});
+  }
+  return {xp, L, bosses, bossFails, bossWait, examWait, phase, curIdx, doneUpTo, pct, eta, paceNote, phaseStat, rooms, menu, openWeekly, state, titleIdx, title:TITLES[titleIdx], gear, comms, ach, notes, byType, briefing, terms:terms.length, anki, unsent, openComm, coachWork, tutorQueue, units, train, quizzes, qParsed, mis, old14, terms14, termsAll: terms, uById, bossPre, today, weeks};
+}
+const REVIEW_TYPES = new Set(["번역본","학습 가이드","논문 해설","개념 정리"]);
+
+/* ---------- 데이터: Notion 연결 ---------- */
+const NOTION = "Notion", TOOL = "notion-query-data-sources";
+const SOURCES = {
+  /* view 모드: Notion 요금제의 SQL·rows 조회 한도를 쓰지 않는다. 각 DB의 Default view를 읽고 정렬은 페이지에서 한다. */
+  units:{label:"유닛 큐", input:{data:{mode:"view",view_url:"view://YOUR-NOTION-VIEW-ID",page_size:100}}},
+  knowledge:{label:"지식 맵", input:{data:{mode:"view",view_url:"view://YOUR-NOTION-VIEW-ID",page_size:100}}},
+  notes:{label:"학습 노트", input:{data:{mode:"view",view_url:"view://YOUR-NOTION-VIEW-ID",page_size:100}}},
+  terms:{label:"용어집", input:{data:{mode:"view",view_url:"view://YOUR-NOTION-VIEW-ID",page_size:100}}}
+};
+const AUTHZ = new Set(["needs_reauth","server_not_connected","server_not_found","selection_required","blocked_by_policy","approval_required","not_in_manifest","consent_required"]);
+const LIFECYCLE = new Set(["not_granted","capability_disabled","capability_removed"]);
+const ERR_TEXT = {
+  needs_reauth:"Notion 연결이 만료됐어요. claude.ai 설정 → 커넥터에서 Notion을 다시 연결해 주세요.",
+  server_not_connected:"Notion이 연결돼 있지 않아요. claude.ai 설정 → 커넥터에서 Notion을 추가해 주세요.",
+  server_not_found:"Notion 연결을 찾지 못했어요. claude.ai 설정 → 커넥터에서 Notion을 다시 추가해 주세요.",
+  selection_required:"Notion 연결이 여러 개예요. claude.ai에서 이 페이지가 쓸 연결을 하나 골라 주세요.",
+  blocked_by_policy:"조직 정책으로 이 페이지의 Notion 사용이 막혀 있어요.",
+  approval_required:"이 페이지가 Notion을 읽으려면 허용이 필요해요.",
+  consent_required:"이 페이지가 Notion을 읽으려면 허용이 필요해요.",
+  not_in_manifest:"이 페이지의 Notion 읽기가 꺼져 있어요. 페이지의 연결 설정에서 다시 켤 수 있어요.",
+  server_unavailable:"Notion이 잠시 응답하지 않아요. 마지막으로 받은 데이터를 보여 줘요.",
+  rate_limited:"요청이 많아 잠시 쉬어요. 마지막으로 받은 데이터를 보여 줘요.",
+  tool_error:"Notion이 조회를 거절했어요.",
+  quota:"Notion 요금제의 조회 한도를 다 써서 거절됐어요.",
+  shape:"Notion 응답 형식을 읽지 못했어요."
+};
+const LIVE = {mode:"loading", view:"live", mcp:null, src:{}, fallbackWhy:""};
+Object.keys(SOURCES).forEach(k => LIVE.src[k] = {rows:[], hasMore:false, at:null, err:null, shape:"", got:false, retried:false, gen:0, pages:0});
+/* v0.5.1(M10): 100행이 넘으면 next_cursor를 start_cursor로 넘겨 이어 읽는다. 첫 쪽은 watchTool이 5분마다 갱신하고,
+   이어지는 쪽은 첫 쪽을 받을 때마다 callTool로 새로 읽는다(캐시하지 않음: 커서가 첫 쪽과 같은 시점이어야 한다). 최대 MAX_PAGES쪽. */
+const MAX_PAGES = 10;
+const pageInput = (k, cur) => ({data:Object.assign({}, SOURCES[k].input.data, {start_cursor:cur})});
+
+function parsePayload(result){
+  let p = result ? result.payload : undefined;
+  if(p===undefined && result && Array.isArray(result.content)){ const t = result.content.find(c=>c.type==="text"); if(t) p = t.text; }
+  if(typeof p==="string"){ try{ p = JSON.parse(p); }catch(e){ return {rows:null, shape:"text"}; } }
+  if(p && Array.isArray(p.results)) return {rows:p.results, hasMore:!!p.has_more, next:p.next_cursor||null, shape:"results 배열"};
+  if(Array.isArray(p)) return {rows:p, hasMore:false, shape:"배열"};
+  if(p && p.data && Array.isArray(p.data.results)) return {rows:p.data.results, hasMore:!!p.data.has_more, next:p.data.next_cursor||null, shape:"data.results 배열"};
+  return {rows:null, shape: p && typeof p==="object" ? "키: "+Object.keys(p).slice(0,6).join(", ") : typeof p};
+}
+async function onData(k, result){
+  const s = LIVE.src[k];
+  const r = parsePayload(result);
+  const gen = ++s.gen;
+  s.shape = r.shape;
+  if(!r.rows){ s.err = {code:"shape", message: r.shape}; schedule(); return; }
+  let rows = r.rows, more = r.hasMore, cur = r.next, pages = 1;
+  while(more && cur && LIVE.mcp && pages < MAX_PAGES){
+    let rr;
+    try { rr = parsePayload(await LIVE.mcp.callTool(NOTION, TOOL, pageInput(k, cur))); }
+    catch(e){ break; }   /* 이어 읽기 실패: 받은 쪽까지만 보여 주고 hasMore로 "+" 표시 */
+    if(gen !== s.gen) return;   /* 그 사이 첫 쪽이 새로 왔다 */
+    if(!rr.rows) break;
+    rows = rows.concat(rr.rows); more = rr.hasMore; cur = rr.next; pages++;
+  }
+  if(gen !== s.gen) return;
+  const seen = new Set();
+  rows = rows.filter(x => { const u = x && x.url; if(!u) return true; if(seen.has(u)) return false; seen.add(u); return true; });
+  s.rows = rows.map(unescRow); s.hasMore = more; s.pages = pages; s.err = null; s.got = true; s.retried = false; s.at = (result.cache && result.cache.storedAt) || Date.now();
+  if(LIVE.mode==="loading" && Object.values(LIVE.src).some(x=>x.got)) LIVE.mode = "live";
+  schedule();
+}
+function onError(k, e){
+  const s = LIVE.src[k];
+  const code = e && e.code || "upstream_error";
+  if(LIFECYCLE.has(code)){ toFallback("이 화면에서는 Notion을 쓸 수 없어요"); return; }
+  s.err = {code, message: e && e.message || ""};
+  if(AUTHZ.has(code)){ s.rows = []; s.got = false; }
+  if(e && e.retryable && !s.retried && LIVE.mcp){
+    s.retried = true;
+    const wait = e.retryAfterMs || (1500 + Math.random()*1500);
+    setTimeout(()=>{ LIVE.mcp.invalidate(NOTION, TOOL, SOURCES[k].input).catch(()=>{}); }, wait);
+  }
+  if(LIVE.mode==="loading") LIVE.mode = "live";
+  schedule();
+}
+function toFallback(why){ LIVE.mode = "fallback"; LIVE.fallbackWhy = why; schedule(); }
+async function connect(){
+  let tries = 0;
+  while(!(window.claude && typeof window.claude.use==="function") && tries < 15){ await new Promise(r=>setTimeout(r,200)); tries++; }
+  if(!(window.claude && typeof window.claude.use==="function")){ toFallback("Notion에 연결할 수 없는 화면이에요"); return; }
+  let mcp = null;
+  try { mcp = await window.claude.use("mcp"); } catch(e){ mcp = null; }
+  if(!mcp){ toFallback("이 화면에서는 Notion을 쓸 수 없어요"); return; }
+  LIVE.mcp = mcp;
+  Object.keys(SOURCES).forEach(k => {
+    try {
+      mcp.watchTool(NOTION, TOOL, SOURCES[k].input, ev => { if(ev.type==="data") onData(k, ev.result); else onError(k, ev.error); },
+        {cache:{staleTime:5*60e3, gcTime:24*3600e3}, refetchInterval:5*60e3});
+    } catch(e){ onError(k, {code:"bad_request", message:String(e)}); }
+  });
+}
+async function approve(){
+  if(!LIVE.mcp) return;
+  for(const k of Object.keys(SOURCES)){
+    const s = LIVE.src[k];
+    if(s.err){
+      try { const r = await LIVE.mcp.callTool(NOTION, TOOL, SOURCES[k].input, {cache:{staleTime:5*60e3, gcTime:24*3600e3}}); onData(k, r); }
+      catch(e){ onError(k, e); }
+    }
+  }
+}
+function refresh(){
+  Object.values(LIVE.src).forEach(s=>s.retried=false);
+  if(LIVE.mcp && LIVE.mode==="live") LIVE.mcp.invalidate(NOTION, TOOL).catch(()=>{});
+  schedule();
+}
+/* view 결과의 제목 등은 마크다운 이스케이프가 붙어 온다(예: "\\[테스트\\]"). 표시·비교 전에 걷어 낸다 */
+const unescMd = v => typeof v==="string" ? v.replace(/\\([\\`*_{}\[\]()#+\-.!|~<>])/g, "$1") : v;
+function unescRow(row){ if(!row || typeof row!=="object") return row; const o = {}; for(const k in row) o[k] = k==="url" ? row[k] : unescMd(row[k]); return o; }
+function currentData(){
+  if(LIVE.view==="demo" || LIVE.mode==="fallback") return DEMO;
+  const g = k => LIVE.src[k].rows || [];
+  return {units:g("units"), knowledge:g("knowledge"), notes:g("notes"), terms:g("terms")};
+}
+function isDemo(){ return LIVE.view==="demo" || LIVE.mode==="fallback"; }
+/* 유닛 데이터를 한 번이라도 받았는가 (M6 UI): 못 받았으면 진도·예상 완료일을 0%·오늘로 보이지 않고 "—"로 둔다 */
+function unitsOk(){ return isDemo() || LIVE.src.units.got; }
+function dataStatus(){
+  if(LIVE.view==="demo") return {txt:"예시 데이터", col:"#f0a777"};
+  if(LIVE.mode==="fallback") return {txt:"데모 · 예시 데이터", col:"#f0a777"};
+  if(LIVE.mode==="loading") return {txt:"Notion 불러오는 중", col:"var(--wait)"};
+  const srcs = Object.values(LIVE.src);
+  if(srcs.some(s=>s.err)) return {txt:"Notion · 확인 필요", col:"var(--ember)"};
+  const ats = srcs.map(s=>s.at).filter(Boolean);
+  if(!ats.length) return {txt:"Notion 불러오는 중", col:"var(--wait)"};
+  const mins = Math.max(0, Math.round((Date.now()-Math.min(...ats))/60000));
+  return {txt:"Notion · "+(mins<1?"방금":mins+"분 전")+" 갱신", col:"var(--ok)"};
+}
+
+/* ---------- 아이소메트릭 도구 ---------- */
+const G = {TW:26, TH:13, OX:300, OY:120};
+/* 폰 글자 배율 (M6 UI): 폰에서는 장면이 약 0.56배로 줄어 글자가 6~8px이 된다. 장면 속 글자만 키운다 */
+const isPhone = () => window.matchMedia("(max-width:719px)").matches;
+const FS = () => isPhone() ? {npc:1.6, txt:1.45, tag:1.6} : {npc:1, txt:1, tag:1};
+const P = (x,y,z=0) => [(x-y)*G.TW+G.OX, (x+y)*G.TH+G.OY-z];
+const pts = a => a.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ");
+const esc = s => String(s==null?"":s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const poly = (a,fill,extra="") => `<polygon points="${pts(a)}" fill="${fill}" ${extra}/>`;
+function setup(W,D,h){ G.OX = 300 - (W-D)*G.TW/2; G.OY = h + 26; return Math.ceil((W+D)*G.TH + G.OY + 34); }
+function box(x,y,w,d,h,top,left,right,extra=""){
+  return `<g ${extra}>`+poly([P(x,y+d),P(x+w,y+d),P(x+w,y+d,h),P(x,y+d,h)],left)+
+         poly([P(x+w,y),P(x+w,y+d),P(x+w,y+d,h),P(x+w,y,h)],right)+
+         poly([P(x,y,h),P(x+w,y,h),P(x+w,y+d,h),P(x,y+d,h)],top)+`</g>`;
+}
+const wallR = (x0,x1,z0,z1,fill,extra="") => poly([P(x0,0,z0),P(x1,0,z0),P(x1,0,z1),P(x0,0,z1)],fill,extra);
+const wallL = (y0,y1,z0,z1,fill,extra="") => poly([P(0,y0,z0),P(0,y1,z0),P(0,y1,z1),P(0,y0,z1)],fill,extra);
+function archR(x0,x1,z0,z1,fill,extra=""){ const a=[P(x0,0,z0),P(x1,0,z0),P(x1,0,z1)]; const hh=(x1-x0)*9; for(let i=1;i<8;i++){const t=i/8; a.push(P(x1-(x1-x0)*t,0,z1+hh*Math.sin(Math.PI*t)));} a.push(P(x0,0,z1)); return poly(a,fill,extra); }
+function archL(y0,y1,z0,z1,fill,extra=""){ const a=[P(0,y0,z0),P(0,y1,z0),P(0,y1,z1)]; const hh=(y1-y0)*9; for(let i=1;i<8;i++){const t=i/8; a.push(P(0,y1-(y1-y0)*t,z1+hh*Math.sin(Math.PI*t)));} a.push(P(0,y0,z1)); return poly(a,fill,extra); }
+function decal(x,y,w,d,fill,extra=""){ return poly([P(x,y),P(x+w,y),P(x+w,y+d),P(x,y+d)],fill,extra); }
+function shell(W,D,h,o={}){
+  const t=14;
+  let s = poly([P(0,D),P(W,D),P(W,D,-t),P(0,D,-t)], o.edgeL||"#232838") + poly([P(W,0),P(W,D),P(W,D,-t),P(W,0,-t)], o.edgeR||"#1a1e2b");
+  s += decal(0,0,W,D, o.floor||"url(#planks)");
+  if(h>0){
+    s += wallL(0,D,0,h,o.wallL||"url(#brickL)") + wallR(0,W,0,h,o.wallR||"url(#brickR)");
+    s += wallL(0,D,0,7,"#00000055") + wallR(0,W,0,7,"#00000055");
+    s += poly([P(0,0,h),P(W,0,h),P(W,-.35,h),P(-.35,-.35,h),P(-.35,D,h),P(0,D,h)], o.cap||"#4a5172");
+  }
+  return s;
+}
+function torchR(x,z){ const [a,b]=P(x,0,z); return `<g><circle cx="${a}" cy="${b-6}" r="16" fill="url(#fireglow)"/><rect x="${a-2}" y="${b-2}" width="4" height="12" fill="#4a3424"/><ellipse class="flame" cx="${a}" cy="${b-6}" rx="4" ry="7" fill="#ffb347"/><ellipse class="flame" cx="${a}" cy="${b-5}" rx="2" ry="4" fill="#fff0b3"/></g>`; }
+function torchL(y,z){ const [a,b]=P(0,y,z); return `<g><circle cx="${a}" cy="${b-6}" r="16" fill="url(#fireglow)"/><rect x="${a-2}" y="${b-2}" width="4" height="12" fill="#4a3424"/><ellipse class="flame" cx="${a}" cy="${b-6}" rx="4" ry="7" fill="#ffb347"/><ellipse class="flame" cx="${a}" cy="${b-5}" rx="2" ry="4" fill="#fff0b3"/></g>`; }
+function bannerR(x0,x1,z0,z1,col){ const xm=(x0+x1)/2; return poly([P(x0,0,z1),P(x1,0,z1),P(x1,0,z0),P(xm,0,z0+10),P(x0,0,z0)],col)+`<circle cx="${P(xm,0,(z0+z1)/2+6)[0]}" cy="${P(xm,0,(z0+z1)/2+6)[1]}" r="5" fill="#e0b354"/>`; }
+function txt(x,y,z,t,o={}){ const [a,b]=P(x,y,z); return `<text x="${a.toFixed(1)}" y="${b.toFixed(1)}" text-anchor="middle" font-size="${((o.size||13)*FS().txt).toFixed(1)}" font-family="${o.serif?"Gowun Batang, serif":"Noto Sans KR, sans-serif"}" fill="${o.fill||"#efe4c9"}" stroke="#12141f" stroke-width="3" paint-order="stroke" ${o.weight?`font-weight="${o.weight}"`:""}>${esc(t)}</text>`; }
+let OBJ = {};
+function objG(id, label, inner){ return `<g class="obj" data-obj="${id}" tabindex="0" role="button" aria-label="${esc(label)}"><title>${esc(label)}</title>${inner}</g>`; }
+
+/* ---------- 캐릭터 ---------- */
+const SPRITES = {
+  scout:()=>`<rect x="-14" y="40" width="28" height="36" rx="8" fill="#2E8B57"/><circle cx="0" cy="26" r="14" fill="#F2C9A0"/><path d="M-16 20 L16 20 L12 12 L-12 12 Z" fill="#6B4F2A"/><line x1="8" y1="46" x2="28" y2="34" stroke="#B08D57" stroke-width="5" stroke-linecap="round"/>`,
+  tutor:()=>`<rect x="-14" y="40" width="28" height="36" rx="8" fill="#2F5DA8"/><circle cx="0" cy="28" r="14" fill="#F2C9A0"/><polygon points="-16,20 16,20 2,-6" fill="#2F5DA8"/><path d="M-8 36 Q0 46 8 36" fill="#EEEEEE"/><line x1="20" y1="30" x2="20" y2="78" stroke="#6B4F2A" stroke-width="3"/><circle cx="20" cy="28" r="5" fill="#7FD3F7"/>`,
+  paper:()=>`<rect x="-14" y="40" width="28" height="36" rx="8" fill="#B04A7A"/><circle cx="0" cy="26" r="14" fill="#F2C9A0"/><path d="M-14 22 Q0 10 14 22 L14 16 Q0 4 -14 16 Z" fill="#2B2B2B"/><circle cx="-5" cy="27" r="4" fill="none" stroke="#2B2B2B" stroke-width="1.5"/><circle cx="5" cy="27" r="4" fill="none" stroke="#2B2B2B" stroke-width="1.5"/><rect x="-12" y="50" width="24" height="16" rx="2" fill="#8B5A2B"/><line x1="0" y1="50" x2="0" y2="66" stroke="#F3E3C3" stroke-width="1.5"/>`,
+  examiner:()=>`<rect x="-14" y="40" width="28" height="36" rx="6" fill="#8A8F98"/><circle cx="0" cy="26" r="14" fill="#F2C9A0"/><path d="M-15 26 L-15 14 Q0 2 15 14 L15 26 Z" fill="#6C727C"/><rect x="-10" y="20" width="20" height="4" fill="#2B2B2B"/><path d="M10 46 L28 46 L28 60 Q19 72 10 60 Z" fill="#C9A227"/>`,
+  coach:()=>`<rect x="-14" y="40" width="28" height="36" rx="8" fill="#D9822B"/><rect x="-8" y="46" width="16" height="22" rx="2" fill="#8B5A2B"/><circle cx="0" cy="26" r="14" fill="#F2C9A0"/><rect x="-15" y="18" width="30" height="5" fill="#5B3A29"/><circle cx="-6" cy="20" r="4" fill="#7FD3F7"/><circle cx="6" cy="20" r="4" fill="#7FD3F7"/><line x1="16" y1="48" x2="26" y2="66" stroke="#6C727C" stroke-width="4" stroke-linecap="round"/><circle cx="16" cy="46" r="4" fill="none" stroke="#6C727C" stroke-width="3"/>`,
+  guide:()=>`<rect x="-14" y="40" width="28" height="36" rx="8" fill="#2A8C8C"/><rect x="-3" y="40" width="6" height="36" fill="#E8D9A8"/><circle cx="0" cy="26" r="14" fill="#F2C9A0"/><path d="M-14 22 Q0 6 14 22 Q14 12 0 10 Q-14 12 -14 22 Z" fill="#C9CED6"/><circle cx="0" cy="10" r="5" fill="#C9CED6"/><rect x="10" y="48" width="18" height="22" rx="2" fill="#6B3E26"/><rect x="17" y="56" width="4" height="6" fill="#F4C542"/>`,
+  explainer:()=>`<path d="M-16 76 L-14 40 Q0 30 14 40 L16 76 Z" fill="#2C4F8C"/><path d="M-16 30 Q0 0 16 30 L12 40 L-12 40 Z" fill="#2C4F8C"/><circle cx="0" cy="30" r="10" fill="#F2C9A0"/><circle cx="20" cy="56" r="7" fill="#7FD3F7"/><polygon points="20,44 24,52 16,52" fill="#BFE9FB"/>`,
+  hero:(gear)=>{
+    const g = {}; (gear||[]).forEach(x=>g[x.slot]=x.tier);
+    const c = s => TIER_COL[g[s]||0];
+    const fx = s => (g[s]||0)>=3 ? ' filter="url(#glow)"' : "";
+    const any4 = Object.values(g).some(t=>t>=4);
+    let s = any4 ? `<ellipse cx="0" cy="48" rx="34" ry="44" fill="#f2c14e" opacity=".2"/>` : "";
+    s += `<path d="M-18 42 L18 42 L23 80 L-23 80 Z" fill="${g["망토"]?c("망토"):"#7a3b2e"}"${fx("망토")}/>`;
+    s += g["방패"] ? `<path d="M-32 46 L-18 46 L-18 62 Q-25 72 -32 62 Z" fill="${c("방패")}" stroke="#2b2418" stroke-width="1.5"${fx("방패")}/>` : "";
+    s += `<rect x="-14" y="40" width="28" height="36" rx="8" fill="#3E5C76"/>`;
+    s += g["갑옷"] ? `<path d="M-13 42 H13 V62 Q0 70 -13 62 Z" fill="${c("갑옷")}"${fx("갑옷")}/>` : "";
+    s += g["허리띠"] ? `<rect x="-14" y="62" width="28" height="5" fill="${c("허리띠")}"${fx("허리띠")}/>` : "";
+    s += g["부적"] ? `<path d="M-6 42 L0 50 L6 42" fill="none" stroke="#d9c9a3" stroke-width="1"/><circle cx="0" cy="51" r="3.6" fill="${c("부적")}"${fx("부적")}/>` : "";
+    s += `<rect x="-12" y="74" width="10" height="7" rx="2" fill="${g["장화"]?c("장화"):"#3b2a1e"}"${fx("장화")}/><rect x="2" y="74" width="10" height="7" rx="2" fill="${g["장화"]?c("장화"):"#3b2a1e"}"${fx("장화")}/>`;
+    s += `<circle cx="-16" cy="60" r="4.5" fill="${g["장갑"]?c("장갑"):"#F2C9A0"}"${fx("장갑")}/><circle cx="16" cy="60" r="4.5" fill="${g["장갑"]?c("장갑"):"#F2C9A0"}"${fx("장갑")}/>`;
+    s += g["반지"] ? `<circle cx="18" cy="62" r="2.2" fill="${c("반지")}" stroke="#fff" stroke-width=".8"${fx("반지")}/>` : "";
+    s += g["검"] ? `<line x1="18" y1="62" x2="31" y2="28" stroke="${c("검")}" stroke-width="3.5" stroke-linecap="round"${fx("검")}/><line x1="13" y1="57" x2="23" y2="61" stroke="#5B3A29" stroke-width="3"/>` : "";
+    s += `<circle cx="0" cy="26" r="14" fill="#F2C9A0"/><path d="M-14 22 Q0 6 14 22 Z" fill="#5B3A29"/>`;
+    s += g["투구"] ? `<path d="M-15 24 Q0 2 15 24 Z" fill="${c("투구")}"${fx("투구")}/><rect x="-15" y="21" width="30" height="4" fill="${c("투구")}"/>` : "";
+    return s;
+  }
+};
+function stateCol(k){ return k==="작업 중"?"#e0703a":k==="방금"?"#7cc48a":k==="대기"?"#86b9ea":k==="안내 중"?"#5cc0b5":"#b9b3a1"; }
+function sprite(kind, x, y, o){
+  const [sx,sy] = P(x,y);
+  const st = o.st;
+  const k = FS().npc;
+  const bubble = st ? (()=>{const t=st.k; const w=Math.max(44,t.length*13+14)*k, h=20*k; const col = stateCol(t); return `<g class="bubble" transform="translate(0,-48)"><rect x="${(-w/2).toFixed(1)}" y="${(4-h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${(h/2).toFixed(1)}" fill="#12141f" stroke="${col}" stroke-width="1.4"/><text x="0" y="${(4-h*0.28).toFixed(1)}" text-anchor="middle" font-size="${(12.5*k).toFixed(1)}" fill="${col}">${esc(t)}</text></g>`;})() : "";
+  const plate = o.plate ? `<rect x="${(-26*k).toFixed(1)}" y="${(19+6*(k-1)-14.05*k).toFixed(1)}" width="${(52*k).toFixed(1)}" height="${(19*k).toFixed(1)}" rx="4" fill="#12141f" stroke="${o.plate}" stroke-width="2"/>` : "";
+  return `<g class="npc ${o.cls||""}" data-npc="${o.id}" tabindex="0" role="button" aria-label="${esc(o.name)}${st?" · "+esc(st.k):""}" transform="translate(${sx.toFixed(1)},${sy.toFixed(1)})">
+    <title>${esc(o.name)}${st?" · "+esc(st.k)+" · "+esc(st.text):""}</title>
+    <ellipse cx="0" cy="0" rx="14" ry="5" fill="#00000066"/>
+    <g class="body"><g transform="scale(0.52) translate(0,-82)">${SPRITES[kind](o.gear)}</g></g>
+    ${bubble}${plate}
+    <text x="0" y="${(19+6*(k-1)).toFixed(1)}" text-anchor="middle" font-size="${(13*k).toFixed(1)}" font-family="Gowun Batang, serif" font-weight="700" fill="#efe4c9" stroke="#12141f" stroke-width="3" paint-order="stroke">${esc(o.name)}</text>
+  </g>`;
+}
+function portrait(kind, gear){ return `<svg viewBox="-36 -6 72 94" aria-hidden="true">${SPRITES[kind](gear)}</svg>`; }
+function face(id){ const s = STAFF.find(x=>x.id===id); const col = s?s.col:"#C0392B"; return `<svg class="face" viewBox="-12 -12 24 24" aria-hidden="true"><circle r="11" fill="${col}"/><circle cy="-1" r="6" fill="#F2C9A0"/></svg>`; }
+function staffForNote(n){ if(n["유형"]==="동향 브리핑") return STAFF.find(s=>s.id==="scout"); return STAFF.find(s=>s.own===n["작성자"]); }
+
+/* ---------- 층 그리기 ---------- */
+function people(C, floor){
+  const out = [];
+  STAFF.forEach(s => { const st = C.state[s.id]; if(st.at.f===floor) out.push({d: st.at.x+st.at.y, s: sprite(s.id, st.at.x, st.at.y, {id:s.id, name:s.name, st, cls: st.k==="작업 중"?"working":""})}); });
+  return out;
+}
+function draw(list){ return list.sort((a,b)=>a.d-b.d).map(o=>o.s).join(""); }
+function wrapFloor(id, name, sub, H, body, built=true){
+  return `<section class="floor" id="floor-${id}" data-floor="${id}"><div class="floor-head"><b>${esc(name)}</b><span>${sub}</span></div>
+  <svg viewBox="0 0 600 ${H}" role="group" aria-label="${esc(name)}">${body}</svg></section>`;
+}
+function floor1F(C){
+  const W=16,D=6,h=110, H=setup(W,D,h);
+  let s = shell(W,D,h,{floor:"url(#planks)"});
+  const tod = timeOfDay();
+  // 오른쪽 벽: 창문, 챕터 지도, 규약 현판, 깃발, 의뢰 게시판
+  OBJ.window = {name:"시간대 창문", lines:[`지금은 ${TOD_NAME[tod]}이에요 (KST ${String(kst(now).getUTCHours()).padStart(2,"0")}:${String(kst(now).getUTCMinutes()).padStart(2,"0")}).`]};
+  s += objG("window","시간대 창문 · 지금 "+TOD_NAME[tod], archR(0.8,2.6,34,74,"#2a2e40") + archR(0.95,2.45,38,72,`url(#sky-${tod})`) + `<line x1="${P(1.7,0,38)[0]}" y1="${P(1.7,0,38)[1]}" x2="${P(1.7,0,86)[0]}" y2="${P(1.7,0,86)[1]}" stroke="#2a2e40" stroke-width="2.5"/>` + (tod==="night"?`<circle cx="${P(2.1,0,64)[0]}" cy="${P(2.1,0,64)[1]}" r="3" fill="#f3efc9"/>`:tod==="day"?`<circle cx="${P(1.2,0,66)[0]}" cy="${P(1.2,0,66)[1]}" r="4" fill="#fff3b0"/>`:""));
+  // 챕터 지도
+  let map = wallR(3.3,7.1,32,90,"#6b4a2c") + wallR(3.45,6.95,36,86,"#d9c9a3");
+  const nodes = C.phaseStat.map((p,i)=>{ const x=3.75+i*0.5, z=56+(i%2?10:-6); return {x,z,p}; });
+  for(let i=1;i<nodes.length;i++){ const a=P(nodes[i-1].x,0,nodes[i-1].z), b=P(nodes[i].x,0,nodes[i].z); map += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#8b6a3c" stroke-width="1.5" stroke-dasharray="3 2"/>`; }
+  nodes.forEach(n=>{ const a=P(n.x,0,n.z); const col = n.p.done?"#c9a227":n.p.cur?"#c4475a":"#9a8a66"; map += `<circle cx="${a[0]}" cy="${a[1]}" r="${n.p.cur?5:4}" fill="${col}" stroke="#4a3626" stroke-width="1"/>`; });
+  OBJ.map = {name:"챕터 지도", lines:[`지금은 챕터 ${C.phase} · 완료율 ${C.pct}%예요.`, `예상 완료 ${mmdd(kst(C.eta))} (${C.paceNote}).`, "금색 점은 끝낸 챕터, 붉은 점은 지금 챕터예요."]};
+  s += objG("map",`챕터 지도 · ${C.phase} ${C.pct}%`, map);
+  s += torchR(7.7,74);
+  OBJ.charter = {name:"길드 규약 현판", lines:CHARTER};
+  s += objG("charter","길드 규약 현판", wallR(8.3,10.7,40,88,"#5a3d24") + wallR(8.45,10.55,44,84,"#7a5634") + [0,1,2,3,4].map(i=>{const a=P(8.7,0,78-i*7),b=P(10.3,0,78-i*7);return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#e0b354" stroke-width="1.3" opacity=".8"/>`;}).join(""));
+  s += torchR(11.2,74) + bannerR(11.8,12.8,30,100,"#7a2a35");
+  // 의뢰 게시판
+  let cb = wallR(13.2,15.7,30,84,"#8b6a3c") + wallR(13.3,15.6,33,81,"#a07a45");
+  C.comms.forEach((c,i)=>{ const x=13.45+(i%3)*0.72, z=72-Math.floor(i/3)*15; cb += wallR(x,x+0.55,z-11,z,c.unlocked?"#efe4c9":"#6b5a40"); if(c.done){const a=P(x+0.28,0,z-5); cb+=`<circle cx="${a[0]}" cy="${a[1]}" r="3.5" fill="#b8323f"/>`;} else if(c.active){const a=P(x+0.28,0,z-5); cb+=`<circle cx="${a[0]}" cy="${a[1]}" r="3" fill="none" stroke="#b8323f" stroke-width="1.5"/>`;} });
+  const openC = C.comms.filter(c=>c.unlocked&&!c.done).length, doneC = C.comms.filter(c=>c.done).length;
+  OBJ.commboard = {name:"의뢰 게시판", lines:[`열린 의뢰 ${openC}개 · 완료 ${doneC}개 · 잠긴 의뢰 ${C.comms.filter(c=>!c.unlocked).length}개.`, "숙련도가 오르면 쪽지가 밝아지고, 완료한 의뢰에는 붉은 도장이 찍혀요."], actions:[{label:"의뢰 탭 열기", fn:()=>gotoTab("comm")}]};
+  s += objG("commboard",`의뢰 게시판 · 열린 의뢰 ${openC}개`, cb);
+  // 왼쪽 벽: 퀘스트 보드, 횃불
+  let qb = wallL(0.9,4.7,32,94,"#6b4a2c") + wallL(1.0,4.6,35,91,"#9c7748");
+  const items = C.menu.flatMap(m => m.units ? m.units.map(u=>({u})) : [{review:true}]).slice(0,6);
+  items.forEach((it,i)=>{ const y=1.25+(i%3)*1.1, z=84-Math.floor(i/3)*26; qb += wallL(y,y+0.8,z-20,z,"#efe4c9"); if(it.u&&it.u["유형"]==="시험"){const a=P(0,y+0.4,z-14); qb+=`<circle cx="${a[0]}" cy="${a[1]}" r="4" fill="${isBoss(it.u)?"#b8323f":"#3d7fb8"}"/>`;} if(it.u&&(it.u["유닛"]||"").startsWith("[주간]")){const a=P(0,y,z-6),b=P(0,y+0.8,z-6); qb+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#2f8a57" stroke-width="3"/>`;} });
+  OBJ.questboard = {name:"퀘스트 보드", lines: items.length ? [`퀘스트 카드 ${C.menu.length}장. PC에서는 💻, 폰에서는 📱 카드를 골라요.`, "붉은 봉인은 보스전, 푸른 봉인은 상태 확인, 초록 리본은 주간 퀘스트예요."] : ["붙은 쪽지가 없어요. 튜터에게 다음 유닛을 만들어 달라고 해 보세요."], actions:[{label:"퀘스트 보드 열기", fn:()=>gotoTab("quest")}]};
+  s += objG("questboard",`퀘스트 보드 · 카드 ${C.menu.length}장`, qb);
+  s += torchL(5.3,74);
+  // 바닥: 양탄자
+  s += decal(4.4,2.0,7.2,3.2,"#6b2430") + decal(4.6,2.2,6.8,2.8,"none",'stroke="#c9a227" stroke-width="1.5"');
+  const L = [];
+  // 트로피 진열장
+  const trophies = C.comms.filter(c=>c.done).length;
+  let tr = box(0.15,4.9,0.55,1.0,56,"#3b4a66","#2b3850","#33415c");
+  for(let i=0;i<Math.min(trophies,6);i++){ const a=P(0.7,5.05+(i%3)*0.3,22+Math.floor(i/3)*20); tr += `<path d="M${a[0]-3} ${a[1]-6} h6 l-1 5 h-4 z M${a[0]-1} ${a[1]-1} h2 v3 h-2 z" fill="#F4C542"/>`; }
+  OBJ.trophy = {name:"트로피 진열장", lines:[trophies?`트로피 ${trophies}개. 진열장이 곧 포트폴리오예요.`:"아직 비어 있어요. 의뢰를 완료하면 트로피가 놓여요."]};
+  L.push({d:0.4+5.4, s:objG("trophy",`트로피 진열장 · ${trophies}개`, tr)});
+  // 성장의 화로
+  const xpPct = C.L.need ? C.L.cur/C.L.need : 0;
+  const [hx,hy] = P(7.9,1.6,16);
+  const fh = 10 + xpPct*26;
+  let hearth = box(7.3,1.0,1.2,1.2,14,"#5a5f6e","#3e424f","#4a4e5c") + `<circle cx="${hx}" cy="${hy-6}" r="${22+xpPct*18}" fill="url(#fireglow)"/>` +
+    `<ellipse class="flame" cx="${hx}" cy="${hy-fh/2}" rx="9" ry="${fh/2}" fill="#e0703a"/><ellipse class="flame" cx="${hx}" cy="${hy-fh/2+3}" rx="5" ry="${fh/2-3}" fill="#ffcf6a"/>`;
+  OBJ.hearth = {name:"성장의 화로", lines:[`학습자 Lv ${C.L.lv} · 다음 레벨까지 ${C.L.cur} / ${C.L.need} XP.`, `누적 ${C.xp} XP. 불꽃이 클수록 다음 레벨이 가까워요.`, "XP는 진행 기록이고, 실력 인정은 시험관의 시험으로 해요."], actions:[{label:"학습자 상세 보기", fn:()=>openHero()}]};
+  L.push({d:7.9+1.6, s:objG("hearth",`성장의 화로 · Lv ${C.L.lv} ${Math.round(xpPct*100)}%`, hearth)});
+  // 안내 카운터
+  OBJ.counter = {name:"안내 카운터", lines:["안내원의 자리예요. 규칙, 명령어, 진도가 궁금하면 안내원에게 물어보세요."], actions:[{label:"안내원과 대화", fn:()=>talk("guide")}]};
+  L.push({d:9.9+1.2+3.9+0.4, s:objG("counter","안내 카운터", box(9.9,3.9,2.4,0.8,18,"#7a5634","#5a3d24","#6b4a2c") + box(9.9,3.9,2.4,0.8,19,"#8b6a3c","#5a3d24","#6b4a2c"))});
+  // 지혜의 샘
+  const [fx,fy] = P(14.0,1.5,12);
+  OBJ.fountain = {name:"지혜의 샘", lines:[`상담사가 풀어 준 개념 정리 ${C.byType["개념 정리"]}편이 샘에 고여 있어요.`, "커리큘럼 밖 궁금증은 언제든 상담사에게 물어보세요. 경험치와는 상관없어요."], actions:[{label:"상담사와 대화", fn:()=>talk("explainer")}]};
+  L.push({d:14.0+1.5, s:objG("fountain","지혜의 샘", box(13.2,0.7,1.6,1.6,11,"#6b7a94","#4a5670","#56637e") + `<ellipse cx="${fx}" cy="${fy}" rx="17" ry="8" fill="#7FD3F7" opacity=".85"/><rect x="${fx-3}" y="${fy-22}" width="6" height="22" fill="#8a96ad"/><circle cx="${fx}" cy="${fy-24}" r="6" fill="#bfe9fb" filter="url(#glow)"/>`)});
+  // 라운지 가구
+  /* 주간 연대기 (v0.6.0, D-062 ⑧): 라운지 탁자 위 길드 기록부 */
+  const wk = C.weeks[0];
+  const [lx,ly] = P(13.05,4.75,13);
+  OBJ.chron = {name:`${wk.label} 주 길드 기록`, lines:[`이번 주 마친 퀘스트 ${wk.done.length}개 · 학습 ${wk.min}분.`, "누르면 주별 기록을 넘겨 볼 수 있어요."], actions:[{label:"기록부 펼치기", fn:()=>openChron(0)}]};
+  L.push({d:12.9+4.6, s: objG("chron", `${wk.label} 주 길드 기록`, box(12.6,4.3,0.9,0.9,12,"#7a5634","#5a3d24","#6b4a2c") + `<path d="M${lx-13} ${ly} l13 -6 l13 6 l-13 6 z" fill="#efe4c9" stroke="#5a3d24" stroke-width="1.2"/><path d="M${lx} ${ly-6} v12" stroke="#8b6a3c" stroke-width="1"/><path d="M${lx+3} ${ly-4} l7 3 M${lx+3} ${ly-1} l6 3" stroke="#8b6a3c" stroke-width=".9"/>`)});
+  /* 이야기 조각 책장 (v0.6.0, D-062 ⑨): Lv5·10·…·35에서 한 편씩 */
+  const stN = storyOpen(C.L.lv);
+  let bk = box(15.2,0.4,0.7,0.7,40,"#6b4a2c","#4a321d","#5a3d24");
+  for(let i=0;i<STORIES.length;i++){ const z = 8 + Math.floor(i/4)*16, yy = 0.5 + (i%4)*0.15; bk += poly([P(15.9,yy,z),P(15.9,yy+0.12,z),P(15.9,yy+0.12,z+13),P(15.9,yy,z+13)], i<stN ? ["#c9a227","#2f5da8","#b04a7a","#d9822b","#8a8f98","#2a8c8c","#f2c14e"][i] : "#2a1f14"); }
+  OBJ.story = {name:"이야기 책장", lines:[`이야기 조각 ${stN}/${STORIES.length}.`, stN<STORIES.length?`다음 조각은 Lv ${STORIES[stN].lv}에 열려요.`:"모든 조각을 모았어요."], actions: stN?[{label:"책장 열기", fn:()=>openStory()}]:[]};
+  L.push({d:15.5+1.1, s: objG("story", `이야기 책장 · ${stN}/${STORIES.length}`, bk)});
+  // 인물
+  L.push({d:6.6+3.7, s: sprite("hero",6.6,3.7,{id:"hero",name:"학습자",gear:C.gear,plate:C.title.col})});
+  people(C,"1F").forEach(p=>L.push(p));
+  s += draw(L);
+  // 샹들리에
+  const [cx,cy] = P(8,3.6,100);
+  s += `<line x1="${cx}" y1="${P(8,3.6,118)[1]-40}" x2="${cx}" y2="${cy}" stroke="#3a3020" stroke-width="2"/><ellipse cx="${cx}" cy="${cy}" rx="34" ry="11" fill="none" stroke="#c9a227" stroke-width="3"/>` + [-30,-15,0,15,30].map(dx=>`<ellipse class="flame" cx="${cx+dx}" cy="${cy-6+Math.abs(dx)/10}" rx="2.4" ry="4.5" fill="#ffcf6a"/>`).join("");
+  const sub = `퀘스트 카드 ${C.menu.length}장 · 학습자 Lv ${C.L.lv} · 트로피 ${trophies}개 · 열린 의뢰 ${openC}개 · 이야기 조각 ${stN}/${STORIES.length}`;
+  return wrapFloor("1F","1F 길드 홀", sub, H, s);
+}
+function floor2F(C){
+  const W=16,D=5,h=100, H=setup(W,D,h);
+  let s = shell(W,D,h,{floor:"url(#planks2)"});
+  s += decal(0,0,5.33,D,"#2f5da81a") + decal(10.67,0,5.33,D,"#d9822b1a");
+  // 서원: 칠판, 사전 석판
+  let bb = wallR(0.6,3.8,36,84,"#6b4a2c") + wallR(0.72,3.68,39,81,"#1f3a2c");
+  for(let i=0;i<Math.min(C.tutorQueue,6);i++){ const a=P(0.95+i*0.45,0,72), b=P(1.25+i*0.45,0,72); bb += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#e8f0e0" stroke-width="2"/>`; }
+  const a1=P(1.0,0,58), b1=P(3.2,0,58); bb += `<line x1="${a1[0]}" y1="${a1[1]}" x2="${b1[0]}" y2="${b1[1]}" stroke="#e8f0e0" stroke-width="1.2" opacity=".6"/>`;
+  OBJ.blackboard = {name:"튜터의 칠판", lines:[C.tutorQueue?`튜터가 맡은 남은 유닛 ${C.tutorQueue}개가 적혀 있어요.`:"튜터가 맡은 유닛이 아직 없어요. 진단이 끝나면 Phase 1 유닛이 적혀요."], actions:[{label:"튜터와 대화", fn:()=>talk("tutor")}]};
+  s += objG("blackboard",`튜터의 칠판 · 남은 유닛 ${C.tutorQueue}개`, bb);
+  let sl = wallL(1.0,3.6,30,88,"#4a4f5e") + wallL(1.1,3.5,33,85,"#6a7080");
+  const lines = Math.min(8, Math.ceil(C.terms/5));
+  for(let i=0;i<lines;i++){ const a=P(0,1.3,80-i*6), b=P(0,3.3,80-i*6); sl += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#cfe6ff" stroke-width="1.4" opacity=".75"/>`; }
+  const unsent = Math.max(0, C.terms - C.anki);
+  OBJ.slate = {name:"사전 석판", lines:[`새겨진 용어 ${C.terms}개 · Anki로 보낸 용어 ${C.anki}개.`, unsent?`아직 Anki로 보내지 않은 용어가 ${unsent}개 있어요. 튜터가 가져오기 파일을 만들어 줘요.${unsent>=10?" (10개 이상이라 퀘스트 보드에도 카드가 떠요)":""}`:"새 용어는 첫 등장 때 원문과 한국어를 함께 새겨요."], actions: unsent?[{label:"명령어 복사", copy:ANKI_CMD}]:[]};
+  s += objG("slate",`사전 석판 · 용어 ${C.terms}개`, sl);
+  s += torchR(4.6,72);
+  const L = [];
+  L.push({d:2.0+2.2+1.2, s: box(1.4,2.2,1.6,0.8,14,"#7a5634","#5a3d24","#6b4a2c") + box(1.9,2.4,0.5,0.35,17,"#efe4c9","#cdbb90","#d9c9a3")});
+  L.push({d:0.6+4.3, s: box(0.3,3.9,0.7,0.7,9,"#2f5da8","#1f3f78","#264b8c") + box(0.3,4.45,0.7,0.15,20,"#2f5da8","#1f3f78","#264b8c")});
+  L.push({d:5.9+4.5, s: box(5.6,4.1,0.7,0.7,9,"#8a3a5e","#5e2640","#73304f") + box(5.6,4.65,0.7,0.15,20,"#8a3a5e","#5e2640","#73304f")});
+  L.push({d:14.9+4.0, s: box(14.4,3.7,1.2,0.5,9,"#7a5634","#5a3d24","#6b4a2c")});
+  // 칸막이
+  [5.33,10.67].forEach(px=>{ for(let y=0;y<2.6;y+=0.65){ L.push({d:px+y+0.2, s: poly([P(px,y),P(px,y+0.65),P(px,y+0.65,34),P(px,y,34)],"#3a3f55") + poly([P(px,y,34),P(px,y+0.65,34),P(px+0.18,y+0.65,34),P(px+0.18,y,34)],"#4a5172")}); } });
+  // 서고
+  const total = NOTE_TYPES.reduce((a,t)=>a+C.byType[t],0);
+  const books = []; NOTE_TYPES.forEach(t=>{ for(let i=0;i<C.byType[t];i++) books.push(TYPE_COL[t]); });
+  let shelf = "";
+  [[5.8,0.1],[8.2,0.1]].forEach(([x,y],si)=>{
+    shelf += box(x,y,2.2,0.55,72,"#5a3d24","#3f2a18","#4a321d");
+    for(let r=0;r<3;r++){ for(let b=0;b<8;b++){ const idx = si*24+r*8+b; const col = books[idx] || "#2a1f14"; const bx = x+0.12+b*0.25, z0 = 8+r*22; shelf += poly([P(bx,y+0.55,z0),P(bx+0.2,y+0.55,z0),P(bx+0.2,y+0.55,z0+16),P(bx,y+0.55,z0+16)],col); } }
+  });
+  OBJ.shelf = {name:"고서 서고", lines:[`꽂힌 노트 ${total}${LIVE.src.notes.hasMore&&!isDemo()?"+":""}권.`, NOTE_TYPES.filter(t=>C.byType[t]).map(t=>`${t} ${C.byType[t]}`).join(" · ") || "아직 빈 서가예요. 학습 노트가 생기면 유형별 색 책이 꽂혀요."], actions:[{label:"게시판 열기", fn:()=>gotoTab("board")}]};
+  L.push({d:7.4+0.4, s: objG("shelf",`고서 서고 · 노트 ${total}권`, shelf)});
+  /* 고친 착각 도감 (v0.6.0, D-062 ⑦): 서고 앞 책상의 도감. 고친 수만 보인다 */
+  const misN = C.mis.length;
+  const [bx2,by2] = P(7.7,2.85,13);
+  let mdx = box(6.9,2.5,1.4,0.8,12,"#7a5634","#5a3d24","#6b4a2c") + `<ellipse class="flame" cx="${P(7.1,2.7,18)[0]}" cy="${P(7.1,2.7,18)[1]}" rx="2.5" ry="5" fill="#ffcf6a"/>`;
+  mdx += `<path d="M${bx2-14} ${by2-2} l14 -6 l14 6 l-14 6 z" fill="${misN?"#b04a7a":"#6b5a40"}" stroke="#2b1a14" stroke-width="1"/><path d="M${bx2} ${by2-8} v12" stroke="#efe4c9" stroke-width="1.2"/>`;
+  if(misN) mdx += `<circle cx="${bx2+16}" cy="${by2-12}" r="8" fill="#f2c14e" stroke="#4a3220"/><text x="${bx2+16}" y="${by2-8}" text-anchor="middle" font-size="10" font-weight="700" fill="#2b2418">${misN>99?"99+":misN}</text>`;
+  OBJ.misdex = {name:"고친 착각 도감", lines:[misN?`고친 착각 ${misN}개가 적혀 있어요.`:"아직 비어 있어요. 수업이나 확인 퀴즈에서 착각을 바로잡으면 한 장씩 적혀요.", "틀린 생각과 바른 생각을 나란히 적어 두고, 훈련장 퀴즈에 한 장씩 섞여 나와요."], actions: misN?[{label:"도감 펼치기", fn:()=>openMisdex()}]:[]};
+  L.push({d:7.6+2.9, s: objG("misdex", `고친 착각 도감 · ${misN}개`, mdx)});
+  // 대장간
+  const heat = Math.min(1, C.coachWork/2);
+  const [fgx,fgy] = P(12.2,1.3,12);
+  let forge = box(11.2,0.2,2.0,1.0,32,"#4a4f5a","#353a44","#3f444e") + poly([P(11.6,1.2,4),P(12.8,1.2,4),P(12.8,1.2,20),P(11.6,1.2,20)],"#1a0f0a") +
+    `<circle cx="${fgx}" cy="${fgy}" r="${18+heat*20}" fill="url(#fireglow)"/><ellipse class="flame" cx="${fgx-4}" cy="${fgy+2}" rx="${6+heat*4}" ry="${4+heat*5}" fill="${heat>0?"#ff8a3a":"#7a3a1a"}"/>` +
+    box(11.9,0.3,0.6,0.6,100,"#3a3f4a","#2a2e37","#30353f");
+  OBJ.forge = {name:"불꽃 대장간 화덕", lines:[C.coachWork?`실습 ${C.coachWork}건이 진행 중이라 불이 세게 타고 있어요.`:"지금은 불씨만 남아 있어요. 실습 유닛을 시작하면 불이 살아나요."], actions:[{label:"코치와 대화", fn:()=>talk("coach")}]};
+  L.push({d:12.2+0.7, s: objG("forge",`불꽃 대장간 화덕 · 진행 중 실습 ${C.coachWork}건`, forge)});
+  L.push({d:14.0+2.5, s: box(13.6,2.3,0.9,0.45,12,"#2f333c","#1f2228","#272a31")});
+  L.push({d:15.5+0.8, s: box(15.1,0.3,0.7,0.7,18,"#8b6a3c","#5a3d24","#6b4a2c")});
+  L.push({d:15.5+1.7, s: box(15.1,1.2,0.7,0.7,18,"#8b6a3c","#5a3d24","#6b4a2c")});
+  s += torchR(14.3,72) + bannerR(9.4,10.3,36,96,"#2f5da8");
+  people(C,"2F").forEach(p=>L.push(p));
+  s += draw(L);
+  { const ly = isPhone()?5:4.2, lz = isPhone()?-14:0; /* 폰: 글자가 커져 쉬는 직원 이름과 겹치므로 방 이름을 바닥 앞 가장자리 아래로 */
+  s += txt(2.6,ly,lz,"서원",{serif:true,weight:700}) + txt(8,ly,lz,"고서 서고",{serif:true,weight:700}) + txt(13.3,ly,lz,"불꽃 대장간",{serif:true,weight:700}); }
+  const sub = `노트 ${total}권 · 용어 ${C.terms}개 · 고친 착각 ${misN}개 · 진행 중 실습 ${C.coachWork}건`;
+  return wrapFloor("2F","2F 작업실", sub, H, s);
+}
+function floorB1(C){
+  const W=12,D=5,h=100, H=setup(W,D,h);
+  let s = shell(W,D,h,{floor:"url(#flag)", wallR:"url(#stoneR)", wallL:"url(#stoneL)", cap:"#3a3e4c", edgeL:"#1c1e27", edgeR:"#15171f"});
+  const next = C.examWait[0];
+  const active = C.examWait.find(u=>u["상태"]==="진행 중");
+  const nextLabel = next ? (isBoss(next) ? "보스전" : "상태 확인") : "";
+  // 마법진
+  const [mx,my] = P(6,2.8);
+  s += `<g opacity="${active?1:.55}"><ellipse cx="${mx}" cy="${my}" rx="78" ry="39" fill="none" stroke="#86b9ea" stroke-width="2"/><ellipse cx="${mx}" cy="${my}" rx="58" ry="29" fill="none" stroke="#86b9ea" stroke-width="1.2" stroke-dasharray="4 4"/>${Array.from({length:12},(_,i)=>{const t=i/12*Math.PI*2;return `<circle cx="${(mx+Math.cos(t)*68).toFixed(1)}" cy="${(my+Math.sin(t)*34).toFixed(1)}" r="2" fill="#86b9ea"/>`;}).join("")}</g>`;
+  // 철문
+  let gate = archR(4.2,7.6,0,72,"#14161d") + archR(4.35,7.45,0,70,"#2b2f3a");
+  for(let i=0;i<7;i++){ const x=4.6+i*0.42; const a=P(x,0,0), b=P(x,0,74+Math.sin((i+0.5)/7*Math.PI)*22); gate += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#5a6070" stroke-width="2.5"/>`; }
+  const bp = C.bossPre;
+  OBJ.gate = {name:"철문", lines: next ? [`다음 ${nextLabel}: 「${next["유닛"]}」 (${unitId(next)}).`, ...(bp ? [`다음 보스전 「${bp.u["유닛"]}」까지 ${bp.n}/${bp.m} · 선수 퀘스트 ${bp.m}개 중 ${bp.n}개를 마쳤어요.`] : []), isBoss(next) ? `통과하면 +${num(next["예상 시간(분)"])+300} XP, 미통과여도 +${num(next["예상 시간(분)"])} XP. 미통과면 보충 퀘스트 뒤에 재도전해요.` : `상태 확인은 지금 실력을 재는 시험이라 통과·미통과가 없어요. +${num(next["예상 시간(분)"])} XP.`, "시험은 공부한 채팅과 다른 새 채팅에서 봐요."] : ["지금 기다리는 시험이 없어요."], actions: next?[{label:"명령어 복사", copy:`ai-examiner로 ${unitId(next)} 시작하자.`}]:[]};
+  s += objG("gate", next?`철문 · 다음 ${nextLabel} ${next["유닛"]}`:"철문", gate);
+  if(bp) s += txt(5.9,0,80,`다음 보스전까지 ${bp.n}/${bp.m}`,{size:12,fill:"#e0b354",weight:700});
+  // 보스 문장
+  const totalB = C.bosses + C.bossFails + C.bossWait.length;
+  let em = "";
+  for(let i=0;i<Math.min(totalB,8);i++){ const x=8.3+(i%4)*0.85, z=82-Math.floor(i/4)*26; const a=P(x,0,z); const col = i<C.bosses?"#e0b354":i<C.bosses+C.bossFails?"#8a4652":"#4a4f5c"; em += `<path d="M${a[0]-7} ${a[1]-9} h14 v9 q-7 10 -14 0 z" fill="${col}" stroke="#12141f" stroke-width="1.2"${i<C.bosses?' filter="url(#glow)"':""}/>`; }
+  OBJ.emblems = {name:"보스 문장", lines:[`보스전 통과 ${C.bosses}회${C.bossFails?` · 미통과 ${C.bossFails}회`:""} · 남은 보스전 ${C.bossWait.length}회.`, "금빛 문장은 통과, 붉은 문장은 미통과(보충 퀘스트 뒤 재도전), 회색 문장은 아직 기다리는 보스전이에요.", "상태 확인(진단)은 문장에 넣지 않아요."]};
+  s += objG("emblems",`보스 문장 · 통과 ${C.bosses}회`, em || txt(9.8,0,60,"문장 걸이",{size:12}));
+  s += torchR(3.4,70) + torchR(8.0,70) + torchL(2.5,70) + bannerR(1.0,2.2,30,96,"#5b2330");
+  // 수련의 미궁 계단 (M4): 앞쪽 왼편 바닥에 뚫린 계단 입구
+  const hx0=0.5, hx1=2.7, hy0=2.5, hy1=4.6, mb = mzBest("all");
+  const hole = [P(hx0,hy0),P(hx1,hy0),P(hx1,hy1),P(hx0,hy1)];
+  let st = `<clipPath id="mzHole"><polygon points="${pts(hole)}"/></clipPath><g clip-path="url(#mzHole)">` + poly(hole,"#030407");
+  st += poly([P(hx0,hy0,0),P(hx1,hy0,0),P(hx1,hy0,-90),P(hx0,hy0,-90)],"#0d0f16") + poly([P(hx0,hy0,0),P(hx0,hy1,0),P(hx0,hy1,-90),P(hx0,hy0,-90)],"#090a10");
+  st += `<ellipse cx="${P(hx0+0.9,hy0+0.4)[0]}" cy="${P(hx0+0.9,hy0+0.4,-46)[1]}" rx="40" ry="16" fill="#62b6ff" opacity=".22" filter="url(#glow)"/>`;
+  const steps = 7, sd = (hy1-hy0)/steps, sh = 7;
+  for(let i=0;i<steps;i++){ const ya = hy0+i*sd, yb = ya+sd, z = -(i+1)*sh; const t = Math.max(0, 1 - i/(steps-2));
+    const tread = `rgb(${Math.round(34+66*t)},${Math.round(37+69*t)},${Math.round(50+74*t)})`, riser = `rgb(${Math.round(20+34*t)},${Math.round(22+36*t)},${Math.round(30+42*t)})`;
+    st += poly([P(hx0,ya,z+sh),P(hx1,ya,z+sh),P(hx1,ya,z),P(hx0,ya,z)],riser) + poly([P(hx0,ya,z),P(hx1,ya,z),P(hx1,yb,z),P(hx0,yb,z)],tread,'stroke="#0b0c12" stroke-width="1"'); }
+  st += `</g><polygon points="${pts(hole)}" fill="none" stroke="#6a7080" stroke-width="2.5"/>`;
+  const [px,py] = P(hx1+0.35,hy0+0.15);
+  st += `<line x1="${px}" y1="${py}" x2="${px}" y2="${py-44}" stroke="#5a3d24" stroke-width="3"/><g transform="translate(${px},${py-51}) scale(${FS().txt}) translate(${-px},${-(py-51)})"><rect x="${px-46}" y="${py-62}" width="92" height="22" rx="3" fill="#7a5634" stroke="#4a3220" stroke-width="1.5"/><text x="${px}" y="${py-46}" text-anchor="middle" font-size="12" font-family="Gowun Batang, serif" font-weight="700" fill="#f1e6cb">수련의 미궁</text></g>`;
+  const chkDue = checkState(C).due;
+  st += txt((hx0+hx1)/2+0.6,hy1+0.6,0,MREC.state==="ready"?`최고 지하 ${mb}층`:"연습장 · 숙련도 무관",{size:12,fill:"#9fd2ff"});
+  if(chkDue) st += txt((hx0+hx1)/2+0.6,hy1+0.6,-16*FS().txt,"📜 이달의 점검",{size:12,fill:"#f2c14e",weight:700});
+  OBJ.maze = {name:"수련의 미궁", lines:[], open: openMaze};
+  s += objG("maze", `수련의 미궁 · ${MREC.state==="ready"?"최고 지하 "+mb+"층":"연습장"}${chkDue?" · 이달의 점검":""}`, st);
+  const L = [];
+  people(C,"B1").forEach(p=>L.push(p));
+  L.push({d:10.8+3.6, s: box(10.4,3.3,0.7,0.6,24,"#5a6070","#3e434f","#4a4f5c")});
+  L.push({d:10.3+4.6, s: box(9.6,4.4,1.4,0.45,9,"#4a4f5c","#30343e","#3a3e49")});
+  s += draw(L);
+  const sub = `보스전 통과 ${C.bosses}회${C.bossFails?` · 미통과 ${C.bossFails}회`:""} · 남은 ${C.bossWait.length}회${bp?` · 다음 보스전까지 ${bp.n}/${bp.m}`:""}${next?" · 다음: "+esc(next["유닛"]):""}${MREC.state==="ready"?` · 미궁 최고 지하 ${mb}층`:""}`;
+  return wrapFloor("B1","B1 철문 시험장", sub, H, s);
+}
+const LIGHT = ["#2a2f40","#463f33","#5f5136","#82693c","#a7843f"];
+function floorTower(C, t, idx){
+  const built = C.doneUpTo >= t.need;
+  const rooms = t.rooms.map(k=>C.rooms.find(r=>r.k===k));
+  if(!built){
+    const H = 74, x0 = 300-200, x1 = 300+200;
+    let s = `<rect x="${x0}" y="14" width="${x1-x0}" height="44" fill="#ffffff05" stroke="#8b6a3c" stroke-width="1.5" stroke-dasharray="6 5"/>`;
+    for(let i=0;i<=5;i++){ const x = x0+i*80; s += `<line x1="${x}" y1="8" x2="${x}" y2="64" stroke="#8b6a3c" stroke-width="3"/>`; }
+    s += `<line x1="${x0}" y1="36" x2="${x1}" y2="36" stroke="#6b4a2c" stroke-width="2"/>`;
+    for(let i=0;i<5;i++){ const x = x0+i*80; s += `<line x1="${x}" y1="14" x2="${x+80}" y2="58" stroke="#6b4a2c" stroke-width="1.2" opacity=".7"/>`; }
+    s += `<text x="300" y="42" text-anchor="middle" font-size="${(15*FS().txt).toFixed(1)}" font-family="Gowun Batang, serif" font-weight="700" fill="#e0b354" stroke="#12141f" stroke-width="4" paint-order="stroke">P${t.need} 완료 시 완공</text>`;
+    OBJ["scaffold-"+t.id] = {name:`${t.name} (공사 중)`, lines:[`챕터 P${t.need}을 마치면 완공돼요.`, "들어설 방: "+rooms.map(r=>`${r.room}(${r.k})`).join(", ")]};
+    const body = objG("scaffold-"+t.id, `${t.name} 공사 중 · P${t.need} 완료 시 완공`, `<rect x="0" y="0" width="600" height="${H}" fill="transparent"/>`+s);
+    return wrapFloor(t.id, `${t.name} · 공사 중`, `P${t.need} 완료 시 ${rooms.map(r=>r.room).join("·")} 완공`, H, body, false);
+  }
+  const W=10,D=5,h=86, H=setup(W,D,h);
+  let s = shell(W,D,h,{floor:"#2a2f40"});
+  const rw = W/rooms.length;
+  const L = [];
+  rooms.forEach((r,i)=>{
+    const x0 = i*rw;
+    s += decal(x0+0.05,0.05,rw-0.1,D-0.1, LIGHT[Math.min(r.lv,4)]);
+    if(r.lv>0){ const [gx,gy]=P(x0+rw/2,D/2); s+=`<ellipse cx="${gx}" cy="${gy}" rx="${40+r.lv*12}" ry="${20+r.lv*6}" fill="#f4c542" opacity="${0.07*r.lv}"/>`; }
+    s += archR(x0+rw/2-0.7,x0+rw/2+0.7,34,66,"#2a2e40") + archR(x0+rw/2-0.58,x0+rw/2+0.58,37,64,`url(#sky-${timeOfDay()})`);
+    s += torchR(x0+0.5,70);
+    let inner = "";
+    for(let k=0;k<Math.min(r.lv,4);k++){ const ex = x0+0.6+(k%2)*(rw/2), ey = 1.0+Math.floor(k/2)*1.7; inner += box(ex,ey,0.9,0.6,10+k*2,"#7a5634","#5a3d24","#6b4a2c") + box(ex+0.2,ey+0.1,0.4,0.3,16+k*2,"#86b9ea","#5a8ab0","#6a9ac0"); }
+    if(r.lv>=4){ const [cx,cy]=P(x0+rw-0.8,D-1.0,22); inner+=`<polygon points="${cx},${cy-14} ${cx+7},${cy} ${cx},${cy+8} ${cx-7},${cy}" fill="#7FD3F7" filter="url(#glow)"/>`; }
+    if(!r.diag) inner += txt(x0+rw/2,D/2,10,"미진단",{size:12,fill:"#b9b3a1"});
+    const ok = r.diag && r.lv>=r.target;
+    const nextLv = r.lv < r.target ? (r.lv+1)/r.target : null;
+    const ms = r.memo, msLine = [ms.post[1]?`정찰 사후 ${ms.post[0]}/${ms.post[1]}`:"", ms.chk[1]?`확인 질문 ${ms.chk[0]}/${ms.chk[1]}`:"", ms.link[1]?`연결 회상 ${ms.link[0]}/${ms.link[1]}`:""].filter(Boolean).join(" · ");
+    const rowsSorted = r.rows.slice().sort((a,b)=>(lvNum(b["목표 레벨"])-Math.min(lvNum(b["현재 레벨"]),lvNum(b["목표 레벨"])))-(lvNum(a["목표 레벨"])-Math.min(lvNum(a["현재 레벨"]),lvNum(a["목표 레벨"]))));
+    OBJ["room-"+r.k] = {name:`${r.room} · ${r.k}`, lines:[`숙련도 ${r.diag?"L"+r.lv:"미진단"} / 목표 L${r.target}${ok?" (목표 도달)":""}.`,
+      `달성률 ${Math.round(r.rate*100)}% (개념 행 레벨 합 ${r.sumC} / ${r.sumT})${nextLv?` · L${r.lv+1}은 ${Math.ceil(nextLv*100)}%부터`:""}.`,
+      `이 영역에서 마친 퀘스트 ${r.doneUnits}개${msLine?" · "+msLine:""}.`,
+      ...rowsSorted.slice(0,8).map(row=>`${row["개념"]}: ${row["현재 레벨"]||"미진단"} / 목표 ${row["목표 레벨"]||"—"}`), ...(r.rows.length>8?[`외 개념 ${r.rows.length-8}개`]:[]), "숙련도는 시험관이 시험으로만 올려요."]};
+    L.push({d:x0+rw/2+D/2, s: objG("room-"+r.k, `${r.room} · ${r.diag?"L"+r.lv:"미진단"} / 목표 L${r.target}`, decal(x0+0.05,0.05,rw-0.1,D-0.1,"transparent") + inner)});
+    if(i>0){ for(let y=0;y<D;y+=1){ L.push({d:x0+y+0.3, s: poly([P(x0,y),P(x0,y+1),P(x0,y+1,26),P(x0,y,26)],"#3a3f55")}); } }
+    s += "";
+    L.push({d:99, s: txt(x0+rw/2,D,0,r.room,{serif:true,weight:700,size:14}) + txt(x0+rw/2,D,-17*FS().txt,`${r.diag?"L"+r.lv:"미진단"} / 목표 L${r.target}${ok?" ✓":r.diag?` · ${Math.round(r.rate*100)}%`:""}`,{size:13,fill:"#e0b354"})});
+  });
+  s += draw(L);
+  const sub = rooms.map(r=>`${r.room} ${r.diag?"L"+r.lv:"미진단"}/L${r.target}`).join(" · ");
+  return wrapFloor(t.id, `${t.name} · ${rooms.map(r=>r.k.split(" ")[0]).join("·")}`, sub, H+14, s);
+}
+function floorLookout(C){
+  const W=6,D=4,h=0, H0=setup(W,D,60); const H = H0;
+  const tod = timeOfDay();
+  let s = `<rect x="0" y="0" width="600" height="${H}" fill="url(#sky-${tod})" opacity=".55"/>`;
+  if(tod==="night") s += Array.from({length:26},(_,i)=>`<circle cx="${(i*97)%600}" cy="${(i*53)%(H-60)+6}" r="${i%3?1:1.6}" fill="#f3efc9" opacity=".8"/>`).join("");
+  s += shell(W,D,0,{floor:"url(#planks)"});
+  s += poly([P(0,0,0),P(W,0,0),P(W,0,18),P(0,0,18)],"#5a3d24") + poly([P(0,0,0),P(0,D,0),P(0,D,18),P(0,0,18)],"#4a321d");
+  const L = [];
+  // 신문 가판대
+  const br = C.briefing;
+  const fresh = C.openWeekly.length>0;
+  let ns = box(0.8,0.4,1.5,0.7,24,"#7a6a4a","#5a4d35","#66573c");
+  const [sx,sy] = P(1.5,0.5,58);
+  const head = br ? (br["제목"]||"").slice(0,14) : "소식 대기 중";
+  ns += `<g transform="translate(${sx},${sy}) scale(${FS().txt}) translate(${-sx},${-sy})">`;
+  ns += `<rect x="${sx-58}" y="${sy-14}" width="116" height="24" rx="3" fill="#efe4c9" stroke="#5a3d24" stroke-width="2"/><text x="${sx}" y="${sy+3}" text-anchor="middle" font-size="12" fill="#2b2418">${esc(head)}</text>`;
+  if(fresh) ns += `<rect x="${sx+30}" y="${sy-30}" width="48" height="18" rx="9" fill="#22553d" stroke="#7cc48a"/><text x="${sx+54}" y="${sy-17}" text-anchor="middle" font-size="12" fill="#d6f5e2">새 소식</text>`;
+  ns += `</g>`;
+  OBJ.newsstand = {name:"신문 가판대", lines:[br?`최신 월드 뉴스: 「${br["제목"]}」`:"아직 발행된 월드 뉴스가 없어요. 월요일 아침에 스카우트가 가져와요.", fresh?`아직 안 한 주간 퀘스트 ${C.openWeekly.length}개가 있어요. 기한은 없어요.`:"이번 주 주간 퀘스트를 마쳤거나 아직 발행 전이에요."], actions: fresh?[{label:"명령어 복사", copy:"주간 퀘스트 하자"}]:[]};
+  L.push({d:1.5+0.8, s: objG("newsstand", "신문 가판대 · "+(fresh?"새 소식":"소식"), ns)});
+  // 망원경
+  const [tx,ty] = P(4.8,1.0);
+  OBJ.telescope = {name:"스카우트의 망원경", lines:["멀리 있는 연구소와 회사의 소식을 살피는 망원경이에요."]};
+  L.push({d:4.8+1.0, s: objG("telescope","스카우트의 망원경", `<line x1="${tx}" y1="${ty}" x2="${tx-8}" y2="${ty-22}" stroke="#5a3d24" stroke-width="2.5"/><line x1="${tx}" y1="${ty}" x2="${tx+8}" y2="${ty-22}" stroke="#5a3d24" stroke-width="2.5"/><line x1="${tx-12}" y1="${ty-18}" x2="${tx+16}" y2="${ty-34}" stroke="#b08d57" stroke-width="6" stroke-linecap="round"/>`)});
+  // 깃대
+  const fa = P(5.7,0.3), fb = P(5.7,0.3,110);
+  s += `<line x1="${fa[0]}" y1="${fa[1]}" x2="${fb[0]}" y2="${fb[1]}" stroke="#5a3d24" stroke-width="3"/>` + `<path d="M${fb[0]} ${fb[1]} l34 8 l-34 10 z" fill="#7a2a35"/>`;
+  L.push({d:1.0+3.3, s: box(0.6,3.1,0.8,0.6,9,"#8b6a3c","#5a3d24","#6b4a2c")});
+  people(C,"LK").forEach(p=>L.push(p));
+  s += draw(L);
+  const sub = br ? `최신 소식: ${esc((br["제목"]||"").slice(0,24))}${fresh?" · 새 소식":""}` : "아직 발행된 월드 뉴스 없음";
+  return wrapFloor("LK","망루", sub, H, s);
+}
+const FLOOR_ORDER = ["LK","T6","T5","T4","T3","T2","T1","2F","1F","B1"];
+let scrolledOnce = false;
+function renderScene(C){
+  OBJ = {};
+  const tw = document.getElementById("tower");
+  let html = floorLookout(C);
+  TOWER.slice().reverse().forEach((t,i)=> html += floorTower(C,t,i));
+  html += floor2F(C) + floor1F(C) + floorB1(C);
+  tw.innerHTML = html;
+  restoreAnchor();
+  if(!anchorRO){ anchorRO = new ResizeObserver(() => restoreAnchor()); }
+  anchorRO.disconnect(); tw.querySelectorAll(".floor").forEach(f => anchorRO.observe(f));
+  // 층 버튼
+  const phone = isPhone();
+  const names = phone ? {LK:"망루", "2F":"2F", "1F":"1F", B1:"B1"} : {LK:"망루", "2F":"2F 작업실", "1F":"1F 길드 홀", B1:"B1 시험장"};
+  /* 폰 (M6 UI): 아직 안 지은 탑 층은 버튼 하나("공사 중")로 묶고, 이름을 줄여 가로 스크롤 없이 한 줄에 둔다 */
+  const unbuilt = TOWER.filter(t => C.doneUpTo < t.need).map(t=>t.id);
+  let groupDone = false;
+  document.getElementById("floornav").innerHTML = FLOOR_ORDER.map(id => {
+    const t = TOWER.find(x=>x.id===id); const built = t ? C.doneUpTo>=t.need : true;
+    if(phone && t && !built){
+      if(groupDone) return "";
+      groupDone = true;
+      return `<button type="button" data-goto="${unbuilt[unbuilt.length-1]}" data-floors="${unbuilt.join(" ")}">공사 중</button>`;
+    }
+    const label = t ? (phone ? t.name.replace("탑 ","탑") : t.name+(built?"":" · 공사 중")) : names[id];
+    return `<button type="button" data-goto="${id}" data-floors="${id}" class="${built?"built":""}">${label}</button>`;
+  }).join("");
+  document.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => gotoFloor(b.dataset.goto));
+  markFloor();
+  tw.querySelectorAll(".npc").forEach(g => { g.addEventListener("click", ()=>talk(g.dataset.npc)); g.addEventListener("keydown", e=>{ if(e.key==="Enter"||e.key===" "){e.preventDefault();talk(g.dataset.npc);} }); });
+  tw.querySelectorAll(".obj").forEach(g => { g.addEventListener("click", ()=>showObj(g.dataset.obj)); g.addEventListener("keydown", e=>{ if(e.key==="Enter"||e.key===" "){e.preventDefault();showObj(g.dataset.obj);} }); });
+  renderTags();
+}
+/* 상호작용 사물 이름표 (M5): 사물 위에 짧은 이름을 띄워 누를 수 있음을 알린다. 표지판·문패가 이미 있는 사물은 뺀다 */
+const OBJ_TAG = {map:"챕터 지도", charter:"규약 현판", commboard:"의뢰 게시판", questboard:"퀘스트 보드", trophy:"트로피 진열장", hearth:"성장의 화로", fountain:"지혜의 샘", blackboard:"칠판", slate:"사전 석판", shelf:"서가", forge:"화덕", gate:"철문", emblems:"보스 문장", newsstand:"신문 가판대", misdex:"착각 도감", chron:"길드 기록", story:"이야기 책장"};
+const OBJ_TAG_BELOW = new Set(["trophy","story"]); /* 위쪽이 직원 상태 말풍선과 겹치는 사물 */
+function renderTags(){
+  document.querySelectorAll("#tower .objtag").forEach(n => n.remove());
+  document.querySelectorAll("#tower .obj").forEach(g => {
+    const name = OBJ_TAG[g.dataset.obj]; if(!name) return;
+    let b; try { b = g.getBBox(); } catch(e){ return; }
+    if(!b || !b.width) return;
+    const k = FS().tag, th = 17*k;
+    const vbw = g.ownerSVGElement.viewBox.baseVal.width || 600, w = (name.length*11 + 12)*k;
+    const cx = Math.min(vbw - w/2 - 2, Math.max(w/2 + 2, b.x + b.width/2));
+    const y = OBJ_TAG_BELOW.has(g.dataset.obj) ? b.y + b.height + 3 : Math.max(2, b.y - th - 3);
+    const tag = document.createElementNS("http://www.w3.org/2000/svg","g");
+    tag.setAttribute("class","objtag"); tag.setAttribute("aria-hidden","true");
+    tag.innerHTML = `<rect x="${(cx-w/2).toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${th.toFixed(1)}" rx="${(th/2).toFixed(1)}"/><text x="${cx.toFixed(1)}" y="${(y+th*0.73).toFixed(1)}" text-anchor="middle" font-size="${(11*k).toFixed(1)}">${esc(name)}</text>`;
+    g.ownerSVGElement.appendChild(tag);
+    tag._box = {x:cx-w/2, y, w, h:th};
+  });
+  untangleTags();
+  addHitAreas();
+}
+/* 이름표 겹침 풀기 (M6 UI): 같은 층에서 이름표끼리, 또는 직원 상태 말풍선과 겹치면 위로 비켜 놓는다 */
+function untangleTags(){
+  document.querySelectorAll("#tower .floor svg").forEach(svg => {
+    const sc = svg.getBoundingClientRect().width / (svg.viewBox.baseVal.width||600); if(!sc) return;
+    const sr = svg.getBoundingClientRect();
+    const obs = [...svg.querySelectorAll(".npc .bubble rect, .npc > text")].map(e => { const r = e.getBoundingClientRect(); return {x:(r.left-sr.left)/sc, y:(r.top-sr.top)/sc, w:r.width/sc, h:r.height/sc}; });
+    const hit = (a,b) => a.x < b.x+b.w+2 && b.x < a.x+a.w+2 && a.y < b.y+b.h+1 && b.y < a.y+a.h+1;
+    [...svg.querySelectorAll(".objtag")].sort((a,b)=>a._box.y-b._box.y).forEach(t => {
+      const bx = t._box; let tries = 0;
+      while(tries < 6){ const o = obs.find(q => hit(bx,q)); if(!o) break; bx.y = o.y - bx.h - 2; tries++; }
+      if(bx.y < 1) bx.y = 1;
+      const r = t.querySelector("rect"), tx = t.querySelector("text");
+      r.setAttribute("y", bx.y.toFixed(1)); tx.setAttribute("y", (bx.y + bx.h*0.73).toFixed(1));
+      obs.push({...bx});
+    });
+  });
+}
+/* 터치 영역 넓히기 (M6 UI): 누를 수 있는 사물·직원이 화면에서 24px보다 작으면 보이지 않는 사각형으로 누를 곳을 넓힌다 */
+function addHitAreas(){
+  document.querySelectorAll("#tower .floor svg").forEach(svg => {
+    const sc = (svg.getBoundingClientRect().width / (svg.viewBox.baseVal.width||600)) / (ZOOM.z||1); if(!sc) return;
+    const min = 26 / sc;
+    svg.querySelectorAll(".obj, .npc").forEach(g => {
+      g.querySelectorAll(":scope > .hit").forEach(n => n.remove());
+      let b; try { b = g.getBBox(); } catch(e){ return; }
+      if(!b || (b.width >= min && b.height >= min)) return;
+      const w = Math.max(b.width, min), h = Math.max(b.height, min);
+      const r = document.createElementNS("http://www.w3.org/2000/svg","rect");
+      r.setAttribute("class","hit"); r.setAttribute("fill","#000"); r.setAttribute("fill-opacity","0");
+      r.setAttribute("x", (b.x + b.width/2 - w/2).toFixed(1)); r.setAttribute("y", (b.y + b.height/2 - h/2).toFixed(1));
+      r.setAttribute("width", w.toFixed(1)); r.setAttribute("height", h.toFixed(1));
+      g.insertBefore(r, g.firstChild);
+    });
+  });
+}
+/* 지금 보는 층 표시 (M6 UI): 탑 스크롤 위치로 층 버튼에 금색 테두리를 두고, 폰에서는 그 버튼이 보이게 옮긴다 */
+let curFloor = null;
+/* 보던 층 기억 (M6 UI): 처음엔 1F. 다시 그리거나 층 높이가 바뀌어도(글꼴·데이터 도착) 그 층 기준 위치로 되돌린다 */
+const ANCH = {id:"1F", d:6}; let anchorRO = null, restoring = false;
+function restoreAnchor(){
+  const tw = document.getElementById("tower"), f = document.getElementById("floor-"+ANCH.id); if(!f || !tw.clientHeight) return;
+  restoring = true; tw.style.scrollBehavior = "auto";
+  tw.scrollTop += (f.getBoundingClientRect().top - tw.getBoundingClientRect().top) - ANCH.d;
+  tw.style.scrollBehavior = ""; requestAnimationFrame(() => { restoring = false; });
+}
+function saveAnchor(){
+  if(restoring) return;
+  const tw = document.getElementById("tower"), tr = tw.getBoundingClientRect().top; let id = null, d = 0;
+  tw.querySelectorAll(".floor").forEach(f => { const t = f.getBoundingClientRect().top; if(t <= tr + 40){ id = f.dataset.floor; d = t - tr; } });
+  if(id){ ANCH.id = id; ANCH.d = d; }
+}
+function markFloor(){
+  const tw = document.getElementById("tower"); if(!tw) return;
+  const top = tw.getBoundingClientRect().top + tw.clientHeight*0.35;
+  let id = null;
+  tw.querySelectorAll(".floor").forEach(f => { if(f.getBoundingClientRect().top <= top) id = f.dataset.floor; });
+  if(!id){ const f = tw.querySelector(".floor"); id = f && f.dataset.floor; }
+  const nav = document.getElementById("floornav");
+  nav.querySelectorAll("button").forEach(b => b.classList.toggle("cur", (b.dataset.floors||"").split(" ").includes(id)));
+  if(id !== curFloor){ const first = curFloor===null; curFloor = id; if(!first){ clearTimeout(markFloor.t); markFloor.t = setTimeout(() => { if(curFloor===id) logEv("floor", id); }, 1000); } const b = nav.querySelector("button.cur"); if(b && isPhone()) nav.scrollTo({left: b.offsetLeft - nav.clientWidth/2 + b.offsetWidth/2, behavior:"auto"}); }
+}
+let floorRaf = 0;
+document.getElementById("tower").addEventListener("scroll", () => { if(floorRaf) return; floorRaf = requestAnimationFrame(()=>{ floorRaf = 0; markFloor(); saveAnchor(); }); }, {passive:true});
+function gotoFloor(id){ ANCH.id = id; ANCH.d = 14; const f = document.getElementById("floor-"+id); const tw = document.getElementById("tower"); if(f) tw.scrollTop = f.offsetTop - tw.offsetTop - 14; }
+
+/* ---------- 대화창 ---------- */
+/* 직원 말투 (M5, 알림 담당은 v0.5.8에 은퇴): 스카우트 반말 · 튜터 하게체 · 해설가 합니다체 · 시험관 하오체 · 코치 반말 · 안내원 합니다체 · 상담사 느린 해요체 */
+const VOICE = {
+  scout:{greet:["좋은 아침!","왔구나!","노을 바람 좋다.","밤바람 차다."],
+    work:(t,q)=>`${q} 「${t}」, 같이 읽던 중이었지? 이어서 하자!`,
+    just:(t)=>`방금 가판대에 「${t}」 붙였어. 따끈따끈해!`,
+    wait:(t)=>`「${t}」, 아직 가판대에 있어. 지난 소식도 XP는 똑같으니까 편할 때 와!`},
+  tutor:{greet:["좋은 아침일세.","어서 오게.","저녁이 내려앉는군.","밤이 깊었군."],
+    work:(t,q)=>`${q} 「${t}」, 함께 하던 참이었지. 이어서 하고 싶으면 부르게.`,
+    just:(t)=>`방금 도감에 「${t}」 노트를 정리해 두었네.`,
+    wait:(t,q)=>`다음은 ${q} 「${t}」일세. 준비되면 부르게. 오늘이 아니어도 괜찮네.`},
+  paper:{greet:["좋은 아침입니다.","오셨습니까.","좋은 저녁입니다.","밤이 깊었습니다."],
+    work:(t,q)=>`${q} 「${t}」, 해독하는 중입니다. 이어서 하실 때 불러 주십시오.`,
+    just:(t)=>`방금 고서 서고에 「${t}」 노트를 꽂아 두었습니다.`,
+    wait:(t,q)=>`다음은 ${q} 「${t}」입니다. 준비되시면 불러 주십시오. 서두르실 필요는 없습니다.`},
+  examiner:{greet:["아침이오.","왔소.","저녁이오.","늦은 시각이오."],
+    work:(t,q)=>`${q} 「${t}」, 진행 중이오. 이어서 하려면 새 채팅에서 부르시오.`,
+    just:(t)=>`방금 기록을 남겼소: 「${t}」.`,
+    wait:(t,q)=>`다음 상대는 ${q} 「${t}」. 준비되면 오시오. 서두를 것 없소.`},
+  coach:{greet:["좋은 아침! 화덕 데워 놨어.","오, 왔어?","저녁이네! 불 좀 더 볼까?","밤인데도 왔네!"],
+    work:(t,q)=>`${q} 「${t}」, 지금 한창 두드리는 중이야! 이어서 하자.`,
+    just:(t)=>`방금 게시판에 「${t}」 올렸어!`,
+    wait:(t,q)=>`다음은 ${q} 「${t}」! 준비되면 불러. 오늘 아니어도 괜찮아.`},
+  guide:{greet:["좋은 아침입니다.","어서 오십시오.","좋은 저녁입니다.","밤이 깊었습니다."],
+    helper:"규약서를 펼쳐 두고 기다리고 있습니다. 길드에 대해 궁금한 것은 무엇이든 물어보십시오."},
+  explainer:{greet:["아침 샘물이 맑아요.","어서 와요.","저녁 물빛이 고와요.","밤의 샘은 조용해요."],
+    just:(t)=>`방금 샘에 「${t}」 노트를 담아 두었어요.`,
+    helper:"샘가에서 질문을 기다리고 있어요. 커리큘럼 밖 궁금증도 샘은 다 받아요."}
+};
+function greet(id){ const t = timeOfDay(), i = t==="dawn"?0:t==="day"?1:t==="dusk"?2:3; const v = VOICE[id]; return v ? v.greet[i] : ["좋은 아침이에요.","어서 와요.","좋은 저녁이에요.","밤이 깊었네요."][i]; }
+function nowLine(s, st){
+  const v = VOICE[s.id] || {}, q = qName(st.u);
+  if(st.k==="작업 중") return v.work ? v.work(st.text, q) : `${q} 「${st.text}」, 함께 진행하고 있어요. 이어서 할 때 불러 주세요.`;
+  if(st.k==="방금") return v.just ? v.just(st.text) : `방금 게시판에 「${st.text}」 노트를 올렸어요.`;
+  if(st.k==="대기") return v.wait ? v.wait(st.text, q) : `다음 차례는 ${q} 「${st.text}」이에요. 준비되면 불러 주세요. 오늘이 아니어도 괜찮아요.`;
+  if(st.k==="안내 중") return v.helper || "기다리고 있어요. 궁금한 건 뭐든 물어보세요.";
+  return s.idle || "지금은 맡은 퀘스트가 없어서 쉬고 있어요.";
+}
+const TOUR = [
+  {f:"1F", t:"여기는 1층 길드 홀입니다. 왼쪽 벽 퀘스트 보드에 PC와 폰에서 할 다음 퀘스트가, 가운데 성장의 화로에 학습자 님의 경험치가 보입니다. 챕터 지도와 의뢰 게시판, 오른쪽 라운지의 길드 기록부(주간 연대기)와 이야기 책장도 눌러 보십시오."},
+  {f:"2F", t:"2층은 작업실입니다. 튜터의 서원, 해설가의 고서 서고, 코치의 불꽃 대장간이 있습니다. 서가의 책은 학습 노트, 석판의 줄은 용어 수를 뜻합니다. 서고 앞 책상에는 바로잡은 생각을 모은 고친 착각 도감이 있습니다."},
+  {f:"B1", t:"지하는 철문 시험장입니다. 시험관이 상태 확인(진단)과 보스전(관문 시험)을 맡고, 벽의 문장은 보스전 결과를 보여 줍니다. 왼쪽 앞 계단은 수련의 미궁입니다. 학습 노트로 만든 문제를 풀며 내려가는 연습장이라 숙련도와 경험치는 바뀌지 않습니다. 한 달에 한 번은 지난 노트로 월간 기억 점검을 합니다."},
+  {f:"T1", t:"탑은 지식 맵입니다. 영역마다 방이 있고, 개념별 숙련도를 채운 달성률만큼 방이 밝아지고 장비가 늘어납니다. 챕터를 마칠 때마다 한 층씩 완공됩니다."},
+  {f:"LK", t:"꼭대기 망루에는 스카우트가 있습니다. 월요일마다 월드 뉴스가 신문 가판대에 붙습니다. 이것으로 둘러보기를 마칩니다."}
+];
+let tourI = -1;
+function dlgOpen({name, sub, portraitHTML, text, choices, objMode}){
+  const d = document.getElementById("dialog");
+  d.classList.toggle("obj-mode", !!objMode);
+  document.getElementById("dlgPortrait").innerHTML = portraitHTML || "";
+  document.getElementById("dlgName").innerHTML = esc(name) + (sub?`<small>${esc(sub)}</small>`:"");
+  document.getElementById("dlgText").innerHTML = text;
+  const ch = document.getElementById("dlgChoices");
+  ch.innerHTML = (choices||[]).map((c,i)=>`<button type="button" class="${c.ghost?"ghost":""}" data-ch="${i}">${esc(c.label)}</button>`).join("");
+  ch.querySelectorAll("[data-ch]").forEach(b => b.onclick = () => { const c = choices[Number(b.dataset.ch)]; if(c.copy) copyText(c.copy, b); else c.fn(); });
+  d.hidden = false;
+}
+function dlgClose(){ document.getElementById("dialog").hidden = true; tourI = -1; }
+function talk(id, mode){
+  if(id==="hero"){ openHero(); return; }
+  if(!mode) logEv("detail", "npc:"+id);
+  const s = STAFF.find(x=>x.id===id), st = C.state[id];
+  let text;
+  if(mode==="role") text = s.desc;
+  else if(mode==="now") text = nowLine(s, st);
+  else text = `${greet(id)} ${nowLine(s, st)}`;
+  const choices = [
+    {label:"일 맡기기", fn:()=>{ openStaff(id); dlgClose(); }},
+    {label:"넌 무슨 일을 해?", fn:()=>talk(id,"role")}
+  ];
+  if(id==="guide") choices.push({label:"길드 둘러보기", fn:()=>tour(0)});
+  dlgOpen({name:s.name, sub:st.k, portraitHTML: portrait(id), text: esc(text), choices});
+}
+function tour(i){
+  tourI = i; const step = TOUR[i]; gotoFloor(step.f);
+  const choices = i<TOUR.length-1 ? [{label:"다음", fn:()=>tour(i+1)},{label:"그만 볼래요", ghost:true, fn:dlgClose}] : [{label:"고마워요", fn:dlgClose}];
+  dlgOpen({name:"안내원", sub:`길드 둘러보기 ${i+1}/${TOUR.length}`, portraitHTML: portrait("guide"), text: esc(step.t), choices});
+}
+function showObj(id){
+  const o = OBJ[id]; if(!o) return;
+  logEv("detail", "obj:"+id);
+  if(o.open){ o.open(); return; }
+  const choices = (o.actions||[]).map(a=>({label:a.label, fn:a.fn, copy:a.copy}));
+  choices.push({label:"닫기", ghost:true, fn:dlgClose});
+  dlgOpen({name:o.name, text:`<ul>${o.lines.map(l=>`<li>${esc(l)}</li>`).join("")}</ul>`, choices, objMode:true});
+}
+function showDataStatus(){
+  const lines = [];
+  if(LIVE.view==="demo") lines.push("지금은 예시 데이터를 보고 있어요. [실제 데이터 보기]를 누르면 Notion 데이터로 돌아가요.");
+  if(LIVE.mode==="fallback") lines.push(LIVE.fallbackWhy+". 그래서 예시 데이터로 보여 줘요. claude.ai에서 이 페이지를 열면 Notion을 읽을 수 있어요.");
+  Object.entries(SOURCES).forEach(([k,src])=>{
+    const s = LIVE.src[k];
+    let l = `${src.label}: `;
+    if(s.err) l += (ERR_TEXT[s.err.code]||"Notion 조회 중 문제가 생겼어요.") + ` [코드: ${s.err.code}${s.err.message&&s.err.code!=="tool_error"&&s.err.code!=="shape"?" · "+s.err.message.slice(0,120):""}]` + (s.err.code==="tool_error"&&s.err.message?` (${s.err.message.slice(0,80)})`:"") + (s.err.code==="shape"?` (${s.err.message})`:"");
+    else if(s.got) l += `${s.rows.length}${s.hasMore?"+":""}행 · 형식 ${s.shape}${s.pages>1?" · "+s.pages+"쪽 이어 읽음":""}${s.hasMore?" · "+(MAX_PAGES*100)+"행까지만 표시":""}${s.at?" · "+new Date(s.at).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})+" 받음":""}`;
+    else l += LIVE.mode==="loading" ? "불러오는 중" : "아직 받지 못했어요";
+    lines.push(l);
+  });
+  lines.push("오피스는 Notion을 읽기만 해요. 5분마다 새로 읽어요.");
+  const choices = [];
+  if(LIVE.mcp && Object.values(LIVE.src).some(s=>s.err)) choices.push({label:"Notion 다시 연결 시도", fn:()=>{approve(); dlgClose();}});
+  if(LIVE.mode!=="fallback") choices.push({label: LIVE.view==="demo"?"실제 데이터 보기":"예시로 보기", fn:()=>{ LIVE.view = LIVE.view==="demo"?"live":"demo"; dlgClose(); schedule(); }});
+  choices.push({label:"새로고침", fn:()=>{ refresh(); dlgClose(); }});
+  if(LIVE.view==="demo") choices.push({label:"성장 이펙트 미리 보기", fn:()=>{ dlgClose(); fxDemo(); }});
+  choices.push({label:"닫기", ghost:true, fn:dlgClose});
+  dlgOpen({name:"데이터 상태", text:`<ul>${lines.map(l=>`<li>${esc(l)}</li>`).join("")}</ul>`, choices, objMode:true});
+}
+
+/* ---------- 상단 바 · 배너 ---------- */
+function renderTop(C){
+  const pct = Math.round(C.L.cur/C.L.need*100);
+  document.getElementById("hero").innerHTML =
+    `<span class="lv">Lv ${C.L.lv}</span><span>학습자</span><span class="title-plate" style="border-color:${C.title.col};color:${C.title.col}">${esc(C.title.n)}</span>
+     <div class="xpbar" role="progressbar" aria-label="다음 레벨까지 경험치" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+     <span class="xptxt" style="font-variant-numeric:tabular-nums;font-size:14px;color:var(--muted)">${C.L.cur} / ${C.L.need} XP</span>`;
+  const ds = dataStatus();
+  document.getElementById("stats").innerHTML =
+    `<span class="chip">${unitsOk()?`챕터 ${C.phase} · ${C.pct}% · ${mmdd(kst(C.eta))} 완료 예상`:"챕터 진행 —"}</span>
+     <button class="chip" type="button" id="dstat" style="color:${ds.col}"><span class="dot"></span>${esc(ds.txt)}</button>
+     ${LIVE.mode==="fallback"?"":`<button class="btn" type="button" id="viewToggle">${LIVE.view==="demo"?"실제 데이터 보기":"예시로 보기"}</button>`}
+     <button class="btn" id="refresh" type="button">새로고침</button>`;
+  document.getElementById("refresh").onclick = refresh;
+  document.getElementById("dstat").onclick = showDataStatus;
+  const vt = document.getElementById("viewToggle"); if(vt) vt.onclick = () => { LIVE.view = LIVE.view==="demo"?"live":"demo"; schedule(); };
+  // 배너
+  const bn = document.getElementById("banner");
+  let msg = "", act = "";
+  if(LIVE.mode==="fallback") msg = LIVE.fallbackWhy + ".";
+  else if(LIVE.view==="demo") msg = "예시 데이터로 미리 보는 중이에요. 실제 진도와 다를 수 있어요.";
+  else if(LIVE.mode==="live"){
+    const errs = Object.values(LIVE.src).map(s=>s.err&&s.err.code).filter(Boolean);
+    if(errs.length){
+      const same = errs.length===Object.keys(SOURCES).length && errs.every(c=>c===errs[0]);
+      msg = same ? (ERR_TEXT[errs[0]]||"Notion을 읽지 못했어요. 잠시 뒤 새로고침해 주세요.") : "일부 Notion 데이터를 읽지 못했어요. 데이터 상태를 눌러 확인해 주세요.";
+      if(LIVE.mcp) act = `<button class="btn primary" type="button" id="approveBtn">Notion 다시 연결 시도</button>`;
+    } else if(Object.values(LIVE.src).some(s=>s.hasMore)) msg = "기록이 "+(MAX_PAGES*100)+"개를 넘었거나 이어 읽기가 중간에 멈춘 데이터가 있어요. 데이터 상태를 눌러 확인해 주세요.";
+  }
+  bn.hidden = !msg;
+  bn.innerHTML = msg ? `<span>${esc(msg)}</span>${act}` : "";
+  const ab = document.getElementById("approveBtn"); if(ab) ab.onclick = approve;
+}
+
+/* ---------- 패널 ---------- */
+const TABS = [["quest","퀘스트 보드"],["board","게시판"],["comm","의뢰"],["staff","길드원"],["dex","명령어 도감"]];
+let curTab = "quest", noteFilter = "전체", C = null, detail = null;
+function renderTabs(){
+  const el = document.getElementById("tabs");
+  el.innerHTML = TABS.map(([k,n])=>`<button class="tab" role="tab" id="tab-${k}" aria-selected="${k===curTab && !detail}" data-tab="${k}" type="button">${n}</button>`).join("");
+  el.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{curTab=b.dataset.tab;detail=null;logEv("tab",curTab);renderTabs();renderPane();});
+}
+function gotoTab(k){ curTab = k; detail = null; renderTabs(); renderPane(); dlgClose(); revealPanel(); }
+function revealPanel(){ if(window.matchMedia("(max-width:719px)").matches) document.getElementById("panel").scrollIntoView({behavior:"smooth", block:"start"}); }
+function cmdFor(u){
+  const id = unitId(u), who = u["담당"];
+  if((u["유닛"]||"").startsWith("[주간]")) return "주간 퀘스트 하자";
+  if(who==="튜터") return `ai-tutor로 ${id} 진행하자.`;
+  if(who==="시험관") return `ai-examiner로 ${id} 시작하자.`;
+  if(who==="실습 코치") return `lab-coach로 ${id} 도와줘.`;
+  if(who==="논문 해설가") return `paper-explainer로 ${id} 진행하자.`;
+  if(who==="플래너"){ // M9: Phase 전환 유닛 → 절차 문서 명령어(유닛 이름에서 N을 채움)
+    const m = (u["유닛"]||"").match(/^Phase\s*(\d+)\s*리뷰/);
+    if(m) return `프로젝트 지식의 13_Phase전환_절차.md로 Phase ${m[1]} 리뷰 + Phase ${+m[1]+1} 유닛 확정 진행하자`;
+  }
+  return `${id} 하자. (${u["유닛"]})`;
+}
+const staffIdByOwn = own => (STAFF.find(s=>s.own===own)||{}).id;
+function copyBtn(text, label="명령어 복사"){ return `<button class="btn copy" type="button" data-copy="${esc(text)}">${label}</button>`; }
+/* 기기 (M6): 유닛 큐 '기기'(폰 / 폰·PC / PC)는 유닛을 만들 때 정해 두고 오피스는 출력만 한다.
+   비어 있을 때만 유형으로 임시 판정 — 개념·복습·시험 → 폰, 논문 해설 → 폰·PC, 구현·프로젝트·환경 → PC */
+const DEV_PC_TYPES = new Set(["구현","프로젝트","환경"]);
+function devOf(u){ const v = String(u["기기"]||"").replace(/\\/g,"").replace(/\s/g,""); if(v==="폰"||v==="PC"||v==="폰·PC") return v; return DEV_PC_TYPES.has(u["유형"]) ? "PC" : u["유형"]==="논문 해설" ? "폰·PC" : "폰"; }
+const devChip = d => d==="PC" ? '<span class="tag dev-pc" title="PC가 거의 필수인 퀘스트">💻 PC</span>'
+  : d==="폰·PC" ? '<span class="tag dev-both" title="폰으로도 되지만 PC가 더 편한 퀘스트(수식 입력 등)">📱💻 폰·PC</span>'
+  : '<span class="tag dev-phone" title="폰으로 문제없이 할 수 있는 퀘스트">📱 폰</span>';
+function unitChips(u){
+  const boss = isBoss(u), check = isCheck(u), weekly = (u["유닛"]||"").startsWith("[주간]");
+  return `${devChip(devOf(u))}${boss?'<span class="tag boss">보스전</span>':""}${check?'<span class="tag check">상태 확인</span>':""}${weekly?'<span class="tag weekly">주간 퀘스트</span>':""}<span class="tag">${esc(u["크기"]||"")} · ${num(u["예상 시간(분)"])}분</span>`;
+}
+const gainOf = u => num(u["예상 시간(분)"]);
+const gainTxt = u => `+${gainOf(u)} XP${isBoss(u)?" · 통과 시 +300":""}`;
+function questCard(item, featured){
+  const head = `<div class="row"><div class="chips">${featured?'<span class="tag feat">오늘의 추천</span>':""}<span class="tag slot">${esc(item.slot)}</span></div></div>`;
+  if(item.units.length>1){
+    const gain = item.units.reduce((a,u)=>a+gainOf(u),0);
+    return `<article class="card ${featured?"featured":""}">${head}<div class="meta">${item.units.length}개 이어서 · ${gain}분${item.units.some(u=>devOf(u)==="PC")?" · 💻 PC 퀘스트 포함":""}</div>${item.units.map(u=>`<h4>${esc(u["유닛"])}</h4><div class="row"><div class="chips">${unitChips(u)}</div>${copyBtn(cmdFor(u))}</div>`).join("")}<div class="xp">+${gain} XP</div></article>`;
+  }
+  const u = item.units[0];
+  return `<article class="card ${featured?"featured":""}">${head}<h4>${esc(u["유닛"])}</h4>
+    <div class="meta">${staffIdByOwn(u["담당"])?face(staffIdByOwn(u["담당"]))+esc(u["담당"]||""):u["담당"]==="플래너"?"Phase 전환 절차":esc(u["담당"]||"")} · ${unitId(u)}</div>
+    <div class="chips">${unitChips(u)}</div>
+    <div class="row"><span class="xp">${gainTxt(u)}</span>${copyBtn(cmdFor(u))}</div></article>`;
+}
+function renderPane(){
+  const p = document.getElementById("pane");
+  if(detail){ const k = detail.kind; k==="hero" ? openHero(true) : k==="mis" ? openMisdex(true) : k==="chron" ? openChron(detail.w, true) : k==="story" ? openStory(detail.i, true) : openStaff(detail.id, true); return; }
+  if(curTab==="quest"){
+    const deepN = C.openWeekly.deep||0;
+    const deep = deepN ? `<article class="card"><div class="row"><div class="chips"><span class="tag slot">보너스</span>${devChip("폰·PC")}</div></div><h4>심층 조사 ${deepN}편</h4><div class="meta">논문 해설가가 논문을 원문 순서대로 해설해요.</div><div class="row"><span class="xp">보너스 퀘스트</span>${copyBtn("[심층 조사] 유닛 하자")}</div></article>` : "";
+    const weekly = (C.openWeekly.length || deepN) ? `<h3>주간 퀘스트</h3>${C.openWeekly.length?questCard({slot:`${gainOf(C.openWeekly[0])}분`, units:[C.openWeekly[0]]}):""}${deep}` : "";
+    const commU = C.openComm.find(u=>u["상태"]==="진행 중") || C.openComm[0];
+    const comm = commU ? `<h3>수락한 의뢰</h3>${questCard({slot:"의뢰", units:[commU]})}` : "";
+    const tr = C.train;
+    /* v0.6.0(D-062 ④): 간격 일정 3·7·21·60일, 한 번에 최대 5개 */
+    const trList = tr.todo.map(x => `<li>${esc(x.n["제목"])} <span class="meta">· ${dayDiff(C.today, kday(noteTime(x.n)))}일 전 노트</span></li>`).join("");
+    const trMore = tr.dueN > tr.todo.length ? `<div class="meta">나머지 ${tr.dueN - tr.todo.length}개는 다음 번에 이어서 나와요.</div>` : "";
+    const trNext = tr.next ? `<div class="meta">다음 복습 예정: ${tr.next.day.slice(5).replace("-","/")} · 노트 ${tr.nextN}개</div>` : "";
+    const train = tr.loading && !tr.todo.length ? "" : tr.todo.length ? `<h3>훈련장 복습</h3><article class="card"><div class="row"><div class="chips"><span class="tag slot">${tr.doneToday?"✓ 오늘 확인 퀴즈 완료":"복습할 노트 "+tr.dueN+"개"}</span>${devChip("폰")}</div></div><h4>확인 퀴즈 ${Math.min(tr.todo.length+1, 7)}문항 안팎</h4><ul class="trlist">${trList}</ul>${trMore}<div class="row"><span class="xp">훈련장 · XP 없음</span>${copyBtn("훈련장 복습 하자")}</div><div class="meta">튜터와 공부한 채팅이 아닌 새 채팅에서 시험관에게 맡겨요. 고친 착각 카드도 한 문항 섞여요.</div></article>`
+      : tr.doneToday ? `<h3>훈련장 복습</h3><div class="card"><b>✓ 오늘 확인 퀴즈 완료</b>${trNext}</div>`
+      : tr.next ? `<h3>훈련장 복습</h3><div class="card"><span class="meta">지금 복습할 노트는 없어요.</span>${trNext}</div>` : "";
+    /* 월간 기억 점검(D-062 ⑩)·Anki 계기(⑪) 카드 */
+    const chk = checkState(C);
+    const check = chk.due ? `<article class="card"><div class="row"><div class="chips"><span class="tag slot">이달의 점검</span>${devChip("폰")}</div></div><h4>월간 기억 점검</h4><div class="meta">14일 넘게 지난 노트 ${C.old14.length}개${C.terms14.length?` · 용어 ${C.terms14.length}개`:""}로 10문제. 처음 한 번의 도전이 점검 기록으로 남아요.</div><div class="row"><span class="xp">수련의 미궁 · XP 없음</span><button class="btn copy" type="button" id="checkGo">B1 미궁 열기</button></div></article>` : "";
+    const ankiC = C.unsent >= 10 ? `<article class="card"><div class="row"><div class="chips"><span class="tag slot">Anki 보내기 ${C.unsent}개</span>${devChip("폰")}</div></div><h4>용어집 → Anki</h4><div class="meta">튜터가 가져오기 파일을 만들어 줘요. 폰은 AnkiDroid → 가져오기 → 텍스트 파일.</div><div class="row"><span class="xp">훈련장 · XP 없음</span>${copyBtn(ANKI_CMD)}</div></article>` : "";
+    const extra = (check || ankiC) ? `<div class="tiles">${check}${ankiC}</div>` : "";
+    p.innerHTML = `<h2>퀘스트 보드</h2><p class="lead">생각날 때 하나 골라요. PC에서는 💻 카드, 폰에서는 📱 카드예요.</p>
+      ${C.menu.length?`<div class="tiles">${C.menu.map(m=>questCard(m)).join("")}</div>`:'<div class="card">대기 중인 퀘스트가 없어요. 다음 챕터라면 명령어 도감 「길드 운영」의 Phase 전환 명령어로 유닛을 정해요.</div>'}${train}${extra}${weekly}${comm}
+      ${unitsOk()?`<h3>챕터 ${C.phase} 진행</h3><div class="progress"><i style="width:${C.pct}%"></i></div><p class="lead" style="margin-top:6px">${C.pct}% · 예상 완료 ${mmdd(kst(C.eta))} (${C.paceNote})</p>`:`<h3>챕터 진행</h3><p class="lead">유닛 데이터를 아직 받지 못해 진도를 계산하지 않았어요. 위의 데이터 상태를 눌러 확인해 주세요.</p>`}`;
+  } else if(curTab==="board"){
+    const types = ["전체",...NOTE_TYPES];
+    const list = C.notes.filter(n=>noteFilter==="전체"||n["유형"]===noteFilter).slice(0,10);
+    p.innerHTML = `<h2>산출물 게시판</h2><p class="lead">직원들이 남긴 학습 노트 최신 10개예요.</p><div class="filters">${types.map(t=>`<button class="chip" type="button" data-filter="${t}" aria-pressed="${t===noteFilter}">${t!=="전체"?`<span class="dot" style="color:${TYPE_COL[t]}"></span>`:""}${t}</button>`).join("")}</div>
+      <div class="notes">${list.map(n=>{ const s = staffForNote(n); return `<div class="note" style="border-top-color:${TYPE_COL[n["유형"]]||"#9a8a66"}"><span class="tag" style="align-self:flex-start;background:${TYPE_COL[n["유형"]]||"#ddcca4"};color:#fff">${esc(n["유형"]||"")}</span><b>${esc(n["제목"])}</b><div class="who">${s?face(s.id):""}${s?esc(s.epithet+" "+s.name):esc(n["작성자"]||"")} · ${mmdd(kst(noteTime(n)))}</div>${n.url&&n.url!=="#"?`<a href="${esc(n.url)}" target="_blank" rel="noopener">Notion에서 열기</a>`:'<span class="who">예시</span>'}</div>`; }).join("") || '<p class="lead">아직 노트가 없어요. 첫 유닛을 마치면 여기에 쪽지가 붙어요.</p>'}</div>`;
+    p.querySelectorAll("[data-filter]").forEach(b=>b.onclick=()=>{noteFilter=b.dataset.filter;renderPane();});
+  } else if(curTab==="comm"){
+    p.innerHTML = `<h2>의뢰 게시판</h2><p class="lead">필요한 개념의 숙련도가 오르면 실전 의뢰가 열려요(필요 개념이 아직 정해지지 않은 의뢰는 영역 방 레벨로). 완료하면 1층 트로피 진열장에 트로피가 놓여요.</p>
+      <div class="list">${C.comms.map(c=>{ const st = c.done?["완료","#b8323f"]:c.active?["진행 중","#c97a1a"]:c.unlocked?["열림","#2f7a4f"]:["잠김","#7a6a50"]; const pct = Math.min(100, Math.round(c.prog*100));
+        return `<div class="card comm ${c.unlocked?"":"locked"}"><div class="stamp" style="border-color:${st[1]};color:${st[1]}">${st[0]}</div><div class="body"><h4>${esc(c.n)}</h4>
+        <div class="chips"><span class="tag">${esc(c.dom)}</span>${c.byRows?`<span class="tag">개념 ${c.needRows.length}개 필요</span>`:`<span class="tag">${esc(c.d)} L${c.lv} 필요</span>`}</div>
+        ${c.byRows ? `<div class="meta">${c.needRows.map(x=>`${x.have>=x.lv?"✓ ":""}${esc(x.nm)} L${x.have} / L${x.lv}`).join("<br>")}</div>` : `<div class="meta">현재 ${esc(c.d.split(" ")[0])} 방 레벨 L${c.have} / L${c.lv}</div>`}<div class="gauge" role="progressbar" aria-label="해금 진행" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+        ${c.unlocked&&!c.done&&!c.active?`<div class="row"><span></span>${copyBtn(`lab-coach로 의뢰 '${c.n}' 수락할게`,"수락 명령어 복사")}</div>`:""}</div></div>`; }).join("")}</div>`;
+  } else if(curTab==="staff"){
+    p.innerHTML = `<h2>길드원</h2><p class="lead">누르면 상세와 일 맡기기가 열려요.</p><div class="staff-grid">
+      <button class="staff-btn" type="button" data-staff="hero">${face("hero")}<div><b>학습자</b><span>주인공 · Lv ${C.L.lv}</span></div></button>
+      ${STAFF.map(s=>`<button class="staff-btn" type="button" data-staff="${s.id}">${face(s.id)}<div><b>${s.name}</b><span><span style="color:${stateCol(C.state[s.id].k)}">${esc(C.state[s.id].k)}</span></span></div></button>`).join("")}</div>`;
+    p.querySelectorAll("[data-staff]").forEach(b=>b.onclick=()=> b.dataset.staff==="hero"?openHero():openStaff(b.dataset.staff));
+  } else if(curTab==="dex"){
+    p.innerHTML = `<h2>명령어 도감</h2><p class="lead">이 프로젝트에서 새 채팅을 열고 붙여 넣으세요. { } 부분은 직접 채워요.</p>` +
+      STAFF.map(s=>`<h3>${s.name}</h3><div class="list">${s.cmds.map(c=>cmdRow(c)).join("")}</div>`).join("") +
+      `<h3>길드 운영</h3><div class="list">${OPS_CMDS.map(t=>cmdRow({t,lv:1})).join("")}</div>`;
+  }
+  bindCopy(p);
+  const cg = p.querySelector("#checkGo"); if(cg) cg.onclick = () => { logEv("detail","check"); gotoFloor("B1"); openMaze(); };
+}
+function cmdRow(c){
+  const open = C.L.lv >= c.lv;
+  return `<div class="card ${open?"":"locked"}"><div class="cmd">${esc(c.t)}</div><div class="row">${c.lv>1?`<span class="meta">${open?"열림":"Lv "+c.lv+"에 열림"}</span>`:"<span></span>"}${open?copyBtn(c.t,"복사"):""}</div></div>`;
+}
+function openHero(keep){
+  detail = {kind:"hero"}; if(!keep){ renderTabs(); dlgClose(); logEv("detail","hero"); }
+  const p = document.getElementById("pane");
+  p.innerHTML = `<button class="btn back" type="button" id="back">← 돌아가기</button>
+    <div class="row" style="justify-content:flex-start;gap:14px"><div style="width:72px;height:92px">${portrait("hero",C.gear)}</div><div><h2>학습자</h2><span class="title-plate" style="border-color:${C.title.col};color:${C.title.col}">${esc(C.title.n)}</span></div></div>
+    <h3>성장</h3><div class="card"><div class="row"><b style="font-size:19px">Lv ${C.L.lv}</b><span class="xp">누적 ${C.xp} XP</span></div><div class="meta">다음 레벨까지 ${C.L.cur} / ${C.L.need} XP · 보스 통과 ${C.bosses}회</div></div>
+    <h3>장비 (영역 숙련도에 따라 나무 → 강철 → 룬 → 전설)</h3>
+    <div class="gear">${C.gear.map(g=>`<div class="card ${g.tier?"":"locked"}"><b style="color:${g.tier?"#2b2418":"#5b5038"}">${g.name?esc(g.name):"빈 "+esc(g.slot)+" 슬롯"}</b><span class="meta"><span class="dot" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${g.tier?TIER_COL[g.tier]:"#9a8a66"}"></span>${esc(g.room)}${g.tier?"":" L1에서 획득"}</span></div>`).join("")}</div>
+    <h3>칭호 (챕터를 마치면 올라가요)</h3>
+    <div class="ladder">${TITLES.map((t,i)=>`<div class="${i===C.titleIdx?"now":""}" style="border-color:${t.col}"><b style="color:${t.col}">${esc(t.n)}</b><span>${esc(t.cond)}${i===C.titleIdx?" · 지금":""}</span></div>`).join("")}</div>
+    <h3>업적</h3><div class="list">${C.ach.map(([n,ok])=>`<div class="card ${ok?"":"locked"}"><div class="row"><b>${n}</b><span class="tag">${ok?"달성":"미달성"}</span></div></div>`).join("")}</div>
+    <h3>수련의 미궁 (연습 기록, 숙련도와 무관)</h3><div class="card"><div>${esc(mzRecordLine())}</div><div class="meta">칭호: ${MZ_TITLES.map(t=>`${t.n}(지하 ${t.f}층)${mzTitles().some(x=>x.n===t.n)?" ✓":""}`).join(" · ")}</div><button class="btn" type="button" id="mzFromHero" style="align-self:flex-start">미궁 열기</button></div>`;
+  const mh = document.getElementById("mzFromHero"); if(mh) mh.onclick = () => { openMaze(); gotoFloor("B1"); };
+  document.getElementById("back").onclick = () => { detail=null; renderTabs(); renderPane(); };
+  if(!keep) revealPanel();
+}
+/* v0.6.0(M15, D-062) 패널: 고친 착각 도감 · 주간 연대기 · 이야기 조각 */
+function panelOpen(d, keep, html){
+  detail = d; if(!keep){ renderTabs(); dlgClose(); logEv("detail", d.kind); }
+  const p = document.getElementById("pane");
+  p.innerHTML = `<button class="btn back" type="button" id="back">← 돌아가기</button>` + html;
+  document.getElementById("back").onclick = () => { detail=null; renderTabs(); renderPane(); };
+  bindCopy(p);
+  if(!keep) revealPanel();
+  return p;
+}
+function openMisdex(keep){
+  const list = C.mis;
+  panelOpen({kind:"mis"}, keep, `<h2>고친 착각 도감</h2><p class="lead">수업·확인 퀴즈에서 바로잡은 생각 ${list.length}개예요. 훈련장 퀴즈에 한 장씩 섞여 나와요.</p>
+    <div class="list">${list.map(m => `<div class="card mis-card"><div class="w">${esc(m.w)}</div><div class="r">→ ${esc(m.r)}</div><div class="meta">${m.url && m.url!=="#" ? `<a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.src)}</a>` : esc(m.src)}${m.day?" · "+esc(m.day.slice(5).replace("-","/")):""}</div></div>`).join("") || '<p class="lead">아직 비어 있어요.</p>'}</div>`);
+}
+function openChron(w, keep){
+  const W = C.weeks; w = Math.max(0, Math.min(W.length-1, w||0)); const k = W[w];
+  const end = dayAdd(k.mon, 6).slice(5).replace("-","/");
+  const rows = [
+    ["마친 퀘스트", `${k.done.length}개`],
+    ["학습 시간 (커리큘럼·의뢰)", k.min ? `${Math.floor(k.min/60)?Math.floor(k.min/60)+"시간 ":""}${k.min%60}분` : "—"],
+    ["새 용어", `${k.newTerms}개`],
+    ["고친 착각", `${k.mis}개`],
+    ["확인 퀴즈", `${k.quiz}회`],
+    ...(k.scout ? [["정찰 전 → 후", `${k.scout.pre} → ${k.scout.post} (${k.scout.n}문항)`]] : []),
+    ...k.checks.map(c => ["월간 기억 점검", `${c.c}/${c.n} 정답 (${Math.round(c.c/Math.max(1,c.n)*100)}%)`])
+  ];
+  const p = panelOpen({kind:"chron", w}, keep, `<h2>${k.label} 주 길드 기록</h2><p class="lead">${k.label} ~ ${end} (월~일)</p>
+    <div class="weeknav"><button class="btn" type="button" id="wkPrev" ${w>=W.length-1?"disabled":""}>← 지난 주</button><span class="meta">${w===0?"이번 주":w+"주 전"}</span><button class="btn" type="button" id="wkNext" ${w===0?"disabled":""}>다음 주 →</button></div>
+    ${k.firsts.length ? `<div class="card"><b>처음 해낸 일</b><div class="chips">${k.firsts.map(f=>`<span class="tag feat">${esc(f)}</span>`).join("")}</div></div>` : ""}
+    <div class="card">${rows.map(([a,b])=>`<div class="row"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join("")}</div>
+    <h3>마친 퀘스트</h3><div class="list">${k.done.map(u=>`<div class="card"><div class="row"><b>${esc(u["유닛"])}</b><span class="meta">${esc(String(u["date:완료일:start"]||"").slice(5,10).replace("-","/"))}</span></div></div>`).join("") || '<p class="lead">이 주에는 기록이 없어요. 쉬어 가는 주도 길드 기록의 일부예요.</p>'}</div>`);
+  p.querySelector("#wkPrev").onclick = () => openChron(w+1, true);
+  p.querySelector("#wkNext").onclick = () => openChron(w-1, true);
+}
+function openStory(i, keep){
+  const n = storyOpen(C.L.lv);
+  if(!n){ panelOpen({kind:"story", i:0}, keep, `<h2>이야기 책장</h2><p class="lead">첫 조각은 Lv ${STORIES[0].lv}에 열려요.</p>`); return; }
+  i = (i===undefined || i===null) ? n-1 : Math.max(0, Math.min(n-1, i));
+  const st = STORIES[i];
+  const p = panelOpen({kind:"story", i}, keep, `<h2>이야기 조각 ${i+1}. ${esc(st.t)}</h2><p class="lead">Lv ${st.lv}에 열린 조각 · ${n}/${STORIES.length}</p>
+    <div class="card"><div class="story">${esc(st.b)}</div></div>
+    <div class="weeknav"><button class="btn" type="button" id="stPrev" ${i<=0?"disabled":""}>← 이전 조각</button><span class="meta">${n<STORIES.length?`다음 조각 Lv ${STORIES[n].lv}`:"모두 모았어요"}</span><button class="btn" type="button" id="stNext" ${i>=n-1?"disabled":""}>다음 조각 →</button></div>`);
+  p.querySelector("#stPrev").onclick = () => openStory(i-1, true);
+  p.querySelector("#stNext").onclick = () => openStory(i+1, true);
+}
+function openStaff(id, keep){
+  detail = {kind:"staff", id}; if(!keep){ renderTabs(); logEv("detail","staff:"+id); }
+  const p = document.getElementById("pane");
+  const s = STAFF.find(x=>x.id===id), st = C.state[id];
+  p.innerHTML = `<button class="btn back" type="button" id="back">← 돌아가기</button>
+    <div class="row" style="justify-content:flex-start;gap:14px"><div style="width:64px;height:84px">${portrait(id)}</div><div><h2>${s.name}</h2><span class="meta" style="color:var(--muted)"><span style="color:${stateCol(st.k)}">${esc(st.k)}</span></span></div></div>
+    <div class="card"><div class="meta">${esc(s.impl)}</div><div>${esc(nowLine(s,st))}</div></div>
+    ${s.own&&s.id!=="guide"?`<h3>담당 퀘스트</h3><div class="list">${st.units.length?st.units.map(u=>`<div class="card"><h4>${esc(u["유닛"])}</h4><div class="row"><div class="chips">${unitChips(u)}<span class="tag">${esc(u["상태"])}</span></div>${copyBtn(cmdFor(u))}</div></div>`).join(""):'<p class="lead">지금 맡은 퀘스트가 없어요.</p>'}</div>
+    <h3>최근 산출물</h3><div class="list">${st.out.length?st.out.map(n=>`<div class="card"><div class="row"><b>${esc(n["제목"])}</b><span class="meta">${mmdd(kst(noteTime(n)))}</span></div></div>`).join(""):'<p class="lead">아직 없어요.</p>'}</div>`:""}
+    <h3>일 맡기기</h3><div class="list">${s.cmds.map(c=>cmdRow(c)).join("")}</div>
+    ${s.id==="examiner"?'<p class="lead">시험은 튜터와 공부한 채팅이 아닌 새 채팅에서 보세요.</p>':""}`;
+  document.getElementById("back").onclick = () => { detail=null; renderTabs(); renderPane(); };
+  bindCopy(p);
+  if(!keep) revealPanel();
+}
+async function copyText(t, b){
+  const orig = b.textContent;
+  logEv("copy", cmdKey(t));
+  try { await navigator.clipboard.writeText(t); b.textContent = "복사됨"; setTimeout(()=>b.textContent=orig,1500); }
+  catch(e){ let ta = b.parentElement.querySelector("textarea"); if(!ta){ ta = document.createElement("textarea"); ta.className="fallback"; ta.readOnly=true; ta.setAttribute("aria-label","복사할 문구"); b.parentElement.appendChild(ta);} ta.value=t; ta.focus(); ta.select(); b.textContent="길게 눌러 복사"; }
+  /* M10: [Claude 열기]는 앱 대신 웹으로 열려 뺐다(사용자). 명령어 복사만 한다. */
+}
+function bindCopy(root){ root.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => copyText(b.dataset.copy, b)); }
+
+/* ---------- 수련의 미궁 (M4) ----------
+   학습 노트·용어집으로 Claude가 4지선다를 만들고, 맞히면 한 층 내려간다. 틀려도 같은 층에서 다음 문제.
+   XP·숙련도와 무관(기록·칭호만). 난이도는 층의 문제 유형으로만 정한다: 1~3 기억 / 4~6 이해 / 7~10 적용.
+   숙련도는 개방 범위만 정한다: 기본 6층, L2 영역(영역 모드는 그 영역)이 있으면 10층. 기록은 db 개인 영역. */
+const MZ_TYPES = ["번역본","학습 가이드","논문 해설","개념 정리"];
+const MZ_MAXQ = 10, MZ_BASE = 6, MZ_FULL = 10, MZ_BATCH = 5, MZ_NOTES = 3;
+const MZ_BAND = f => f<=3 ? "recall" : f<=6 ? "understand" : "apply";
+const MZ_BAND_NAME = {recall:"기억", understand:"이해", apply:"적용"};
+const MZ_BAND_DESC = {
+  recall:"용어의 정의나 핵심 사실을 떠올리게 하는 문제",
+  understand:"왜 그런지, 두 개념이 어떻게 다른지, 원인과 결과를 묻는 문제",
+  apply:"짧은 상황·코드·수치를 주고 무엇을 해야 하는지 판단하게 하는 문제"
+};
+const MZ_TITLES = [{f:5, n:"미궁 탐험가"}, {f:10, n:"미궁 정복자"}];
+const MZ_DEMO_Q = [
+  {band:"recall", q:"어텐션(attention)에서 각 값(value)에 곱하는 가중치는 무엇으로 정해지나요?", choices:["쿼리(query)와 키(key)의 유사도에 소프트맥스(softmax)를 적용한 값","값(value) 벡터 자체의 크기","토큰이 문장에 나온 순서","학습률(learning rate)"], answer:0, why:"쿼리와 각 키의 내적(유사도)을 소프트맥스로 정규화한 값이 가중치가 돼요. 그래서 어텐션 출력은 값 벡터들의 가중 평균이에요.", source:"어텐션은 왜 '가중 평균'인가 (상담사의 답)"},
+  {band:"recall", q:"과적합(overfitting)을 가장 잘 설명한 것은?", choices:["훈련 데이터에는 잘 맞지만 새 데이터에서는 성능이 떨어지는 상태","훈련 데이터에도 잘 맞지 않는 상태","학습이 너무 빨리 끝나는 상태","데이터에 결측치가 많은 상태"], answer:0, why:"모델이 훈련 데이터의 잡음까지 외워서 일반화가 안 되는 상태예요. 훈련 데이터에도 못 맞추는 상태는 과소적합(underfitting)이에요.", source:"예시 노트"},
+  {band:"recall", q:"경사 하강법(gradient descent)에서 학습률(learning rate)이 정하는 것은?", choices:["한 번의 갱신에서 파라미터를 얼마나 크게 움직일지","전체 데이터를 몇 번 반복할지","한 번에 몇 개의 샘플을 볼지","모델의 층 수"], answer:0, why:"학습률은 기울기 방향으로 한 걸음 움직이는 크기예요. 반복 횟수는 에폭(epoch), 한 번에 보는 샘플 수는 배치 크기(batch size)예요.", source:"예시 노트"},
+  {band:"understand", q:"검증 세트(validation set)를 훈련 세트와 따로 두는 가장 중요한 이유는?", choices:["학습에 쓰지 않은 데이터로 일반화 성능을 추정하고 하이퍼파라미터를 고르기 위해","훈련 속도를 높이기 위해","데이터 양을 늘리기 위해","모델 파라미터 수를 줄이기 위해"], answer:0, why:"훈련에 쓴 데이터로 평가하면 성능이 부풀려져요. 따로 둔 데이터로 봐야 새 데이터에서의 성능을 가늠하고 설정을 고를 수 있어요.", source:"예시 노트"},
+  {band:"understand", q:"스케일드 닷 프로덕트 어텐션(scaled dot-product attention)에서 내적을 √d_k로 나누는 이유는?", choices:["차원이 커질수록 내적 값이 커져 소프트맥스가 한쪽으로 쏠리고 기울기가 작아지는 것을 막으려고","계산 속도를 높이려고","가중치의 합을 1로 만들려고","위치 정보를 더하려고"], answer:0, why:"d_k가 크면 내적의 분산이 커져 소프트맥스 출력이 거의 0과 1로 갈리고 기울기가 사라져요. √d_k로 나눠 크기를 맞춰요. 합을 1로 만드는 건 소프트맥스가 해요.", source:"어텐션은 왜 '가중 평균'인가 (상담사의 답)"},
+  {band:"understand", q:"정밀도(precision)와 재현율(recall)의 차이로 맞는 것은?", choices:["정밀도는 양성으로 예측한 것 중 실제 양성 비율, 재현율은 실제 양성 중 찾아낸 비율","정밀도는 실제 양성 중 찾아낸 비율, 재현율은 양성으로 예측한 것 중 실제 양성 비율","둘은 같은 지표의 다른 이름","정밀도는 회귀, 재현율은 분류에서만 쓴다"], answer:0, why:"정밀도는 '양성이라고 한 것이 얼마나 맞았나', 재현율은 '실제 양성을 얼마나 놓치지 않았나'예요. 사기 탐지처럼 놓치면 큰일인 문제는 재현율을 더 중시해요.", source:"예시 노트"}
+];
+const domsOf = v => { if(Array.isArray(v)) return v; if(typeof v==="string" && v){ try{ const a = JSON.parse(v); return Array.isArray(a) ? a : [String(a)]; }catch(e){ return [v]; } } return []; };
+const shuffle = a => { const b = a.slice(); for(let i=b.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [b[i],b[j]] = [b[j],b[i]]; } return b; };
+
+/* 기록: db 개인 영역 data/users/<id>/maze */
+const MREC = {state:"idle", data:null, ref:null, why:""};
+const mzBest = k => (MREC.data && MREC.data.best && num(MREC.data.best[k])) || 0;
+const mzTitles = () => MZ_TITLES.filter(t => MREC.data && MREC.data.titles && MREC.data.titles[t.n]);
+/* 월간 기억 점검 (v0.6.0, D-062 ⑩): 마지막 점검 30일 뒤(첫 점검은 14일 지난 노트가 생기면) 퀘스트 보드 카드·B1 표지.
+   카드가 떠 있을 때 [이달의 점검]으로 시작한 첫 도전 1회를 maze.checks에 {date, n, c, s}로 남긴다. 자유 도전은 기존 기록만. */
+function checkState(C){
+  const checks = (MREC.data && Array.isArray(MREC.data.checks)) ? MREC.data.checks : [];
+  const last = checks.length ? checks[checks.length-1].date : null;
+  const can = isDemo() || MREC.state==="ready";
+  const due = can && C.old14.length>0 && (!last || dayDiff(C.today, last) >= 30);
+  return {due, last, checks, nextDay: last ? dayAdd(last, 30) : null};
+}
+async function mzLoadRecord(){
+  MREC.state = "loading";
+  let tries = 0;
+  while(!(window.claude && typeof window.claude.use==="function") && tries < 15){ await new Promise(r=>setTimeout(r,200)); tries++; }
+  if(!(window.claude && typeof window.claude.use==="function")){ MREC.state = "off"; MREC.why = "이 화면에서는 기록을 저장할 수 없어요"; schedule(); return; }
+  try {
+    const [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
+    const id = user ? await user.id() : null;
+    if(!db || !id){ MREC.state = "off"; MREC.why = "로그인한 화면에서만 기록이 남아요"; schedule(); return; }
+    MREC.ref = db.collection("data/users/"+id).doc("maze");
+    ULOG.ref = db.collection("data/users/"+id).doc("log"); logEv("open");
+    seenLoad(db, id);
+    qzLoad(db, id);
+    const snap = await Promise.race([MREC.ref.get(), new Promise((_,rej)=>setTimeout(()=>rej({code:"timeout"}),10e3))]);
+    MREC.data = snap.exists ? JSON.parse(JSON.stringify(snap.data())) : {best:{}, runs:0, titles:{}};
+    MREC.state = "ready";
+  } catch(e){ MREC.state = "off"; MREC.why = e && e.code==="timeout" ? "기록을 불러오지 못했어요(시간 초과)" : "기록을 불러오지 못했어요"; }
+  schedule(); if(MZ_OPEN) mzRender();
+}
+/* 새 소식 띠 (M10, v0.5.2): 오피스를 열 때 지난번에 확인한 상태(db data/users/<id>/seen)와 비교해 새로 열린 것만 한 번 보여 준다.
+   seen = {lv, title, done(완료 Phase 인덱스), comms(열린 의뢰 이름)}. 처음엔 조용히 저장만. 애니메이션 없음. */
+const SEEN = {ref:null, state:"idle", data:null};
+async function seenLoad(db, id){
+  SEEN.ref = db.collection("data/users/"+id).doc("seen"); SEEN.state = "loading";
+  try { const snap = await Promise.race([SEEN.ref.get(), new Promise((_,rej)=>setTimeout(()=>rej({code:"timeout"}),10e3))]);
+    SEEN.data = snap.exists ? JSON.parse(JSON.stringify(snap.data())) : null; SEEN.state = "ready"; }
+  catch(e){ SEEN.state = "off"; }
+  schedule();
+}
+async function qzLoad(db, id){
+  QZ.ref = db.collection("data/users/"+id).doc("qscope");
+  try { const snap = await Promise.race([QZ.ref.get(), new Promise((_,rej)=>setTimeout(()=>rej({code:"timeout"}),10e3))]);
+    if(snap.exists){ const d = JSON.parse(JSON.stringify(snap.data())); if(d && d.v===1 && d.q) QZ.data.q = {...d.q, ...QZ.data.q}; } } catch(e){}
+  schedule();
+}
+function seenSnap(C){ return {lv:C.L.lv, title:C.titleIdx, done:C.doneUpTo, comms:C.comms.filter(c=>c.unlocked).map(c=>c.n)}; }
+function seenSave(C){ if(!SEEN.ref) return; const d = seenSnap(C); d.fx = seenSnap(C); SEEN.data = d; SEEN.ref.set(d).catch(()=>{}); }
+/* v0.5.5(M11): 새 소식은 이벤트 목록으로 만든다. 띠(lines)와 축하 카드(fx)가 같은 목록을 쓴다.
+   순서: 레벨업 → 칭호 → 탑 완공(챕터 완료 포함) → 새 의뢰 → 명령어 해금. */
+const CMD_NAME = {10:"비교 해설", 15:"실전 코드 리뷰", 20:"모의 기술 면접"};   /* 레벨 잠금 명령어의 짧은 이름(게임화 설계 5절 ③) */
+function newsEvents(C, o){
+  const n = seenSnap(C), out = [];
+  if(n.lv > o.lv) out.push({k:"lv", lines:[`학습자 <b>Lv ${o.lv} → Lv ${n.lv}</b>`], kick:"레벨 업", title:`Lv ${o.lv} → Lv ${n.lv}`, sub:`성장의 화로가 더 크게 타올라요. 다음 레벨까지 ${C.L.need - C.L.cur} XP.`, a:{from:o.lv, to:n.lv}, go:()=>{ gotoFloor("1F"); showObj("hearth"); }});
+  if(n.title > o.title){ const t = TITLES[n.title]; out.push({k:"title", lines:[`새 칭호 <b>${esc(t.n)}</b>`], kick:"새 칭호", title:t.n, sub:`${t.cond} · 칭호 명판이 바뀌었어요.`, a:{n:t.n, col:t.col}, go:()=>{ gotoFloor("1F"); openHero(); }}); }
+  for(let i=Math.max(0,o.done+1); i<=n.done; i++){
+    if(i>=1 && i<=5) out.push({k:"tower", lines:[`챕터 <b>${PHASES[i]}</b> 완료`, `탑 <b>${i+1}층</b> 완공`], kick:"탑 완공", title:`탑 ${i+1}층 완공`, sub:`챕터 ${PHASES[i]} 완료 · 새 영역 방이 열렸어요.`, a:{floor:i+1}, go:()=>gotoFloor("T"+(i+1))});
+    else out.push({k:"chapter", lines:[`챕터 <b>${PHASES[i]}</b> 완료`], kick:"챕터 완료", title:`챕터 ${PHASES[i]} 완료`, sub:"챕터 지도에 새 깃발이 꽂혔어요.", a:{}, go:()=>{ gotoFloor("1F"); showObj("map"); }});
+  }
+  n.comms.filter(x=>!(o.comms||[]).includes(x)).forEach(x=>out.push({k:"comm", lines:[`새 의뢰 <b>${esc(x)}</b>`], kick:"새 의뢰", title:x, sub:"의뢰 게시판에 새 의뢰가 붙었어요.", a:{}, go:()=>{ gotoFloor("1F"); gotoTab("comm"); }}));
+  /* 이야기 조각 (v0.6.0): 축하 카드들 뒤에 새로 열린 조각 */
+  const storyEv = STORIES.map((st,i)=>({st,i})).filter(x => x.st.lv > o.lv && x.st.lv <= n.lv).map(x => ({k:"story", lines:[`이야기 조각 <b>${esc(x.st.t)}</b> (${x.i+1}/${STORIES.length})`], kick:"이야기 조각", title:x.st.t, sub:`Lv ${x.st.lv}에 열린 이야기예요. 1F 이야기 책장에 꽂혔어요.`, a:{}, go:()=>{ gotoFloor("1F"); openStory(x.i); }}));
+  STAFF.forEach(s=>(s.cmds||[]).forEach(c=>{ if(c.lv>1 && c.lv>o.lv && c.lv<=n.lv){ const nm = CMD_NAME[c.lv] || c.t.split(":")[0]; out.push({k:"cmd", lines:[`명령어 도감 ${esc(s.name)}: <b>${esc(nm)}</b>`], kick:"명령어 해금", title:nm, sub:`${s.epithet} ${s.name}에게 새 일을 맡길 수 있어요. 명령어 도감에서 복사해요.`, a:{}, go:()=>gotoTab("dex")}); } }));
+  return out.concat(storyEv);
+}
+function newsLines(C){ return newsEvents(C, SEEN.data).flatMap(e=>e.lines); }
+function renderNews(C){
+  const el = document.getElementById("news"); if(!el) return;
+  const ok = !isDemo() && LIVE.mode==="live" && SEEN.state==="ready" && LIVE.src.units.got && !LIVE.src.units.err && !LIVE.src.units.hasMore && LIVE.src.knowledge.got && !LIVE.src.knowledge.err;
+  if(!ok){ el.hidden = true; return; }
+  if(!SEEN.data){ seenSave(C); el.hidden = true; return; }
+  const lines = newsLines(C);
+  if(!lines.length){ el.hidden = true; return; }
+  if(el.hidden) logEv("news");
+  el.hidden = false;
+  el.innerHTML = `<div style="flex:1;min-width:200px">📜 지난번 이후 새로 열린 것<ul>${lines.map(l=>`<li>${l}</li>`).join("")}</ul></div><button class="btn primary" type="button" id="newsOk">확인</button>`;
+  document.getElementById("newsOk").onclick = () => { seenSave(C); el.hidden = true; };
+  /* 축하 카드는 한 번만: seen.fx(카드를 마지막으로 보여 준 상태)와 비교하고, 보여 주기 시작할 때 fx를 저장한다. 띠는 [확인]까지 남는다. */
+  if(!FX.open){ const fe = newsEvents(C, SEEN.data.fx || SEEN.data); if(fe.length){ SEEN.data.fx = seenSnap(C); SEEN.ref.set(SEEN.data).catch(()=>{}); fxShow(fe, false); } }
+}
+/* 성장 이펙트 카드 (v0.5.5, M11 — D-052 재검토): 화면 가운데 1~2초 연출. 누르면 다음/닫힘. prefers-reduced-motion이면 정지 카드. */
+const FX = {open:false, q:[], i:0, demo:false};
+function fxArt(e){
+  const sparks = (n, cx, cy, col) => Array.from({length:n}, (_,i)=>{ const ang = i/n*Math.PI*2, r = 52+((i*37)%24); return `<circle class="spark" cx="${cx}" cy="${cy}" r="${2+(i%3)}" fill="${col}" style="--dx:${Math.round(Math.cos(ang)*r)}px;--dy:${Math.round(Math.sin(ang)*r)}px;animation-delay:${(0.25+(i%4)*0.08).toFixed(2)}s"/>`; }).join("");
+  const rays = (cx, cy, col) => `<g class="a rays">${Array.from({length:12},(_,i)=>{ const a=i*30*Math.PI/180; return `<line x1="${cx+Math.cos(a)*30}" y1="${cy+Math.sin(a)*30}" x2="${cx+Math.cos(a)*70}" y2="${cy+Math.sin(a)*70}" stroke="${col}" stroke-width="${i%2?2:4}" stroke-linecap="round" opacity=".7"/>`; }).join("")}</g>`;
+  const glowDef = `<defs><radialGradient id="fxglow"><stop offset="0" stop-color="#fff3b0"/><stop offset="1" stop-color="#f2c14e" stop-opacity="0"/></radialGradient></defs>`;
+  if(e.k==="lv") return `<svg viewBox="0 0 200 150">${glowDef}${rays(100,78,"#f2c14e")}<circle class="a glow" cx="100" cy="78" r="58" fill="url(#fxglow)"/>
+    <g class="a rise"><path d="M100 22 C124 54 134 74 121 100 C114 114 86 114 79 100 C66 74 78 54 100 22Z" fill="#f08a2c"/><path d="M100 52 C113 72 115 86 108 100 C104 107 96 107 92 100 C85 86 88 72 100 52Z" fill="#fff0a0"/></g>
+    <path d="M70 112 L130 112 L122 128 L78 128 Z" fill="#5a5f6e" stroke="#3e424f" stroke-width="2"/>${sparks(14,100,70,"#ffd76a")}</svg>`;
+  if(e.k==="title") return `<svg viewBox="0 0 200 150">${glowDef}${rays(100,72,e.a.col)}<circle class="a glow" cx="100" cy="72" r="56" fill="url(#fxglow)" opacity=".7"/>
+    <g class="a flip"><clipPath id="fxplate"><rect x="34" y="50" width="132" height="44" rx="10"/></clipPath><rect x="34" y="50" width="132" height="44" rx="10" fill="#241f18" stroke="${e.a.col}" stroke-width="4"/>
+    <text x="100" y="80" text-anchor="middle" font-size="20" font-weight="700" fill="${e.a.col}">${esc(e.a.n)}</text>
+    <g clip-path="url(#fxplate)"><rect class="shine" x="40" y="40" width="26" height="70" fill="#fff" opacity=".35"/></g></g>${sparks(12,100,72,e.a.col)}</svg>`;
+  if(e.k==="tower") return `<svg viewBox="0 0 200 150">${glowDef}<circle class="a glow" cx="100" cy="64" r="60" fill="url(#fxglow)" opacity=".6"/>
+    <line x1="30" y1="132" x2="170" y2="132" stroke="#8a7a5a" stroke-width="3"/>
+    <g class="a rise"><rect x="68" y="58" width="64" height="74" fill="#6d6a78" stroke="#3e3c48" stroke-width="2"/><rect x="88" y="98" width="24" height="34" rx="12" fill="#2a2433"/><rect x="76" y="70" width="14" height="16" fill="#f2c14e"/><rect x="110" y="70" width="14" height="16" fill="#f2c14e"/>
+    <path d="M60 60 L100 28 L140 60 Z" fill="#8e5b3a" stroke="#5a3a26" stroke-width="2"/><line x1="100" y1="28" x2="100" y2="10" stroke="#5a3a26" stroke-width="2"/><path d="M100 10 L118 15 L100 20 Z" fill="#e0703a"/></g>
+    <g class="a rise2"><circle cx="58" cy="128" r="7" fill="#b9ab86" opacity=".5"/><circle cx="144" cy="128" r="8" fill="#b9ab86" opacity=".5"/></g>${sparks(10,100,40,"#fff3b0")}</svg>`;
+  if(e.k==="comm") return `<svg viewBox="0 0 200 150"><g class="a shake"><rect x="46" y="20" width="108" height="118" rx="4" fill="#efe1bd" stroke="#a88a5a" stroke-width="2"/>
+    <circle cx="100" cy="28" r="4" fill="#8a5a3a"/><rect x="60" y="42" width="80" height="8" rx="3" fill="#c9b88f"/><rect x="60" y="58" width="64" height="6" rx="3" fill="#d8c9a2"/><rect x="60" y="70" width="72" height="6" rx="3" fill="#d8c9a2"/>
+    <g class="a stamp"><circle cx="112" cy="104" r="24" fill="none" stroke="#c0392b" stroke-width="4"/><circle cx="112" cy="104" r="18" fill="none" stroke="#c0392b" stroke-width="1.5"/><text x="112" y="110" text-anchor="middle" font-size="15" font-weight="700" fill="#c0392b">의뢰</text></g></g>${sparks(8,112,104,"#f2c14e")}</svg>`;
+  if(e.k==="cmd") return `<svg viewBox="0 0 200 150">${glowDef}<circle class="a glow" cx="100" cy="76" r="56" fill="url(#fxglow)" opacity=".6"/>
+    <g class="a unroll"><rect x="40" y="48" width="120" height="58" fill="#efe1bd" stroke="#a88a5a" stroke-width="2"/><rect x="54" y="62" width="70" height="6" rx="3" fill="#c9b88f"/><rect x="54" y="74" width="92" height="6" rx="3" fill="#d8c9a2"/><rect x="54" y="86" width="60" height="6" rx="3" fill="#d8c9a2"/></g>
+    <rect x="32" y="44" width="10" height="66" rx="5" fill="#8a5a3a"/><rect x="158" y="44" width="10" height="66" rx="5" fill="#8a5a3a"/>
+    <g transform="translate(132 98)"><rect x="-12" y="0" width="24" height="20" rx="4" fill="#e0b354" stroke="#8a6a24" stroke-width="2"/><path class="a lock" d="M-7 0 V-8 A7 7 0 0 1 7 -8 V0" fill="none" stroke="#8a6a24" stroke-width="4"/></g>${sparks(10,100,76,"#ffd76a")}</svg>`;
+  if(e.k==="story") return `<svg viewBox="0 0 200 150">${glowDef}<circle class="a glow" cx="100" cy="74" r="58" fill="url(#fxglow)" opacity=".7"/>
+    <g class="a unroll"><path d="M100 50 C82 42 58 42 40 48 V116 C58 110 82 110 100 118 Z" fill="#efe1bd" stroke="#a88a5a" stroke-width="2"/><path d="M100 50 C118 42 142 42 160 48 V116 C142 110 118 110 100 118 Z" fill="#f6ecd2" stroke="#a88a5a" stroke-width="2"/>
+    <rect x="52" y="62" width="36" height="4" rx="2" fill="#c9b88f"/><rect x="52" y="72" width="40" height="4" rx="2" fill="#d8c9a2"/><rect x="52" y="82" width="30" height="4" rx="2" fill="#d8c9a2"/><rect x="112" y="62" width="36" height="4" rx="2" fill="#c9b88f"/><rect x="112" y="72" width="32" height="4" rx="2" fill="#d8c9a2"/></g>${sparks(10,100,60,"#fff3b0")}</svg>`;
+  return `<svg viewBox="0 0 200 150">${glowDef}${rays(100,70,"#f2c14e")}<circle class="a glow" cx="100" cy="70" r="56" fill="url(#fxglow)"/>
+    <g class="a rise"><line x1="100" y1="34" x2="100" y2="118" stroke="#5a3a26" stroke-width="4"/><path d="M100 36 L140 48 L100 62 Z" fill="#e0703a"/></g>${sparks(12,100,60,"#fff3b0")}</svg>`;
+}
+function fxRender(){
+  const e = FX.q[FX.i], n = FX.q.length;
+  document.getElementById("fxArt").innerHTML = fxArt(e);
+  document.getElementById("fxKick").textContent = e.kick;
+  document.getElementById("fxTitle").textContent = e.title;
+  document.getElementById("fxSub").textContent = e.sub;
+  document.getElementById("fxGo").textContent = e.k==="story" ? "읽으러 가기" : "보러 가기";
+  document.getElementById("fxNext").textContent = FX.i < n-1 ? `다음 (${FX.i+2}/${n})` : "닫기";
+  document.getElementById("fxCount").textContent = n > 1 ? `${FX.i+1} / ${n}` + (FX.demo ? " · 미리 보기" : "") : (FX.demo ? "미리 보기" : "");
+  const card = document.getElementById("fxCard"); card.style.animation = "none"; void card.offsetWidth; card.style.animation = "";
+  if(!FX.demo) logEv("fx");
+}
+function fxShow(evs, demo){
+  if(!evs.length) return;
+  FX.q = evs; FX.i = 0; FX.demo = !!demo; FX.open = true;
+  document.getElementById("fx").hidden = false; fxRender();
+  document.getElementById("fxNext").focus({preventScroll:true});
+}
+function fxClose(){ FX.open = false; document.getElementById("fx").hidden = true; }
+function fxNext(){ if(FX.i < FX.q.length-1){ FX.i++; fxRender(); } else fxClose(); }
+document.getElementById("fx").addEventListener("click", ev => { if(ev.target.closest("#fxGo")) return; if(ev.target.closest("#fxNext")){ fxNext(); return; } fxNext(); });
+document.getElementById("fxGo").addEventListener("click", () => { const e = FX.q[FX.i]; if(!FX.demo) logEv("go"); fxClose(); dlgClose(); e.go(); });
+/* 예시 미리 보기(데이터 상태 창): 기록·seen을 바꾸지 않는다. */
+function fxDemo(){
+  const coach = STAFF.find(s=>s.id==="paper") || STAFF[0], cmd = (coach.cmds||[]).find(c=>c.lv>1);
+  const nm = cmd ? (CMD_NAME[cmd.lv] || cmd.t.split(":")[0]) : "비교 해설";
+  fxShow([
+    {k:"lv", kick:"레벨 업", title:"Lv 4 → Lv 6", sub:"성장의 화로가 더 크게 타올라요.", a:{from:4, to:6}, go:()=>{ gotoFloor("1F"); showObj("hearth"); }},
+    {k:"title", kick:"새 칭호", title:TITLES[2].n, sub:`${TITLES[2].cond} · 칭호 명판이 바뀌었어요.`, a:{n:TITLES[2].n, col:TITLES[2].col}, go:()=>{ gotoFloor("1F"); openHero(); }},
+    {k:"tower", kick:"탑 완공", title:"탑 2층 완공", sub:"챕터 P1 완료 · 새 영역 방이 열렸어요.", a:{floor:2}, go:()=>gotoFloor("T2")},
+    {k:"comm", kick:"새 의뢰", title:"신용 부도 예측 모델", sub:"의뢰 게시판에 새 의뢰가 붙었어요.", a:{}, go:()=>{ gotoFloor("1F"); gotoTab("comm"); }},
+    {k:"cmd", kick:"명령어 해금", title:nm, sub:`${coach.epithet} ${coach.name}에게 새 일을 맡길 수 있어요. 명령어 도감에서 복사해요.`, a:{}, go:()=>gotoTab("dex")},
+    {k:"story", kick:"이야기 조각", title:STORIES[0].t, sub:`Lv ${STORIES[0].lv}에 열린 이야기예요. 1F 이야기 책장에 꽂혔어요.`, a:{}, go:()=>{ gotoFloor("1F"); openStory(0); }}
+  ], true);
+}
+/* 이용 기록 (M7, 측정용 — 4주 회고·성장 그래프): db 개인 영역 data/users/<id>/log
+   = {since, days:{"YYYY-MM-DD"(KST):{open, copy, maze, news, fx(축하 카드 표시), go([보러 가기]), cmd:{직원 키:n}, floor:{층:n}, tab:{탭:n}, detail:{키:n}}}}. Notion에는 쓰지 않는다(I-07). 예시 보기에서의 복사는 세지 않는다. */
+const ULOG = {ref:null, q:[], busy:false};
+/* E4 계측 (v0.6.0, D-062): floor(1초 이상 머문 층)·tab(탭 누름)·detail(사물·직원·패널 열기)을 키별로 센다 */
+const LOG_MAP = new Set(["floor","tab","detail"]);
+const kstDay = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+function cmdKey(t){
+  const m = t.match(/^(ai-tutor|ai-examiner|lab-coach|paper-explainer|trend-scout|guild-guide|ai-explainer)/); if(m) return m[1];
+  if(/^(공부하자|오늘 유닛|Phase )/.test(t)) return "ai-tutor";
+  if(/^(진단 [ABC]|어제 배운|훈련장)/.test(t)) return "ai-examiner";
+  if(/^(주간 퀘스트|지난 주|\[심층)/.test(t)) return "trend-scout";
+  if(/^안내원/.test(t)) return "guild-guide";
+  if(/^상담사/.test(t)) return "ai-explainer";
+  if(/^(프로젝트 지식|chat-handoff|중간 저장)/.test(t)) return "dev";
+  return "etc";
+}
+function logEv(kind, key){ if(kind==="copy" && isDemo()) return; ULOG.q.push([kind, key]); logFlush(); }
+async function logFlush(){
+  if(ULOG.busy || !ULOG.ref || !ULOG.q.length) return;
+  ULOG.busy = true;
+  try {
+    const snap = await Promise.race([ULOG.ref.get(), new Promise((_,rej)=>setTimeout(()=>rej({code:"timeout"}),10e3))]);
+    const d = snap.exists ? JSON.parse(JSON.stringify(snap.data())) : {since:kstDay(), days:{}};
+    d.days = d.days || {};
+    const day = kstDay(), e = d.days[day] || {open:0, copy:0, maze:0, cmd:{}};
+    while(ULOG.q.length){ const [k, key] = ULOG.q.shift();
+      if(LOG_MAP.has(k)){ e[k] = (e[k] && typeof e[k]==="object") ? e[k] : {}; const kk = String(key||"?").slice(0,40); e[k][kk] = num(e[k][kk])+1; continue; }
+      e[k] = num(e[k])+1; if(k==="copy" && key){ e.cmd = e.cmd || {}; e.cmd[key] = num(e.cmd[key])+1; } }
+    d.days[day] = e;
+    await ULOG.ref.set(d);
+  } catch(e){ ULOG.q.length = 0; }
+  ULOG.busy = false;
+  if(ULOG.q.length) logFlush();
+}
+async function mzSave(run){
+  if(run.demo || run.saved || MREC.state!=="ready" || !MREC.ref || run.asked===0) return;
+  run.saved = true;
+  const d = MREC.data || {best:{}, runs:0, titles:{}};
+  const bk = run.scope==="check" ? "all" : run.scope;
+  const prev = num((d.best||{})[bk]);
+  run.prevBest = prev;
+  const next = {best:{...(d.best||{})}, runs:num(d.runs)+1, titles:{...(d.titles||{})}, last:new Date().toISOString()};
+  /* 단계별 누적 정답 (M5, 4주 회고용): stat = {recall:{a,c}, understand:{a,c}, apply:{a,c}} */
+  next.stat = JSON.parse(JSON.stringify(d.stat || {}));
+  Object.entries(run.bs || {}).forEach(([k,v]) => { const s = next.stat[k] || {a:0, c:0}; next.stat[k] = {a: num(s.a)+v.a, c: num(s.c)+v.c}; });
+  if(run.depth > prev) next.best[bk] = run.depth;
+  next.checks = Array.isArray(d.checks) ? d.checks.slice() : [];
+  if(run.check){ const s2 = {}; Object.entries(run.bs || {}).forEach(([k,v]) => s2[MZ_BAND_NAME[k]] = [v.a, v.c]); next.checks.push({date:kstDay(), n:run.asked, c:run.correct, s:s2}); run.checkSaved = true; }
+  run.newTitles = [];
+  MZ_TITLES.forEach(t => { if(run.depth >= t.f && !next.titles[t.n]){ next.titles[t.n] = next.last; run.newTitles.push(t.n); } });
+  try { await MREC.ref.set(next); MREC.data = next; run.saveErr = ""; logEv("maze"); }
+  catch(e){ run.saveErr = e && e.code==="quota_exceeded" ? "저장 공간이 가득 차 기록을 남기지 못했어요." : "기록을 저장하지 못했어요. 이번 결과는 화면에만 보여요."; }
+  schedule();
+}
+
+/* 재료와 범위 */
+function mzScopes(){
+  const data = currentData();
+  const notes = (data.notes||[]).filter(n => MZ_TYPES.includes(n["유형"]));
+  const terms = (data.terms||[]).filter(t => t["용어"]);
+  const all = {k:"all", name:"전체", notes, terms};
+  if(C && checkState(C).due) all.check = {k:"check", name:"월간 기억 점검", notes:C.old14, terms:C.terms14};
+  const per = DOMAINS.map(d => ({k:d.k, name:d.k, notes: notes.filter(n => domsOf(n["영역"]).includes(d.k)), terms: terms.filter(t => t["영역"]===d.k)}))
+    .filter(s => s.notes.length + s.terms.length > 0);
+  return [all, ...per];
+}
+function mzCap(scope){
+  const open = (scope==="all" || scope==="check") ? C.rooms.some(r => r.lv>=2) : ((C.rooms.find(r=>r.k===scope)||{}).lv||0) >= 2;
+  return open ? MZ_FULL : MZ_BASE;
+}
+function mzLevels(scope){
+  const rooms = (scope==="all" || scope==="check") ? C.rooms : C.rooms.filter(r=>r.k===scope);
+  return rooms.map(r => `${r.k}: ${r.diag ? "L"+r.lv : "미진단(L0으로 간주)"}`).join(" / ");
+}
+function payloadText(result){
+  let p = result ? result.payload : undefined;
+  if(p===undefined && result && Array.isArray(result.content)){ const t = result.content.find(c=>c.type==="text"); if(t) p = t.text; }
+  if(typeof p==="string"){ try{ const j = JSON.parse(p); if(j && typeof j.text==="string") return j.text; }catch(e){ return p; } return p; }
+  if(p && typeof p.text==="string") return p.text;
+  return p ? JSON.stringify(p) : "";
+}
+async function mzPrepare(run, sc){
+  const picked = shuffle(sc.notes).slice(0, MZ_NOTES);
+  const bodies = await Promise.all(picked.map(async n => {
+    let body = "";
+    if(LIVE.mcp && n.url){ try { body = payloadText(await LIVE.mcp.callTool(NOTION, "notion-fetch", {id:n.url})); } catch(e){ body = ""; } }
+    return {title:n["제목"]||"(제목 없음)", url:n.url, doms:domsOf(n["영역"]).join(", "), body: body.slice(0, 7000)};
+  }));
+  const terms = shuffle(sc.terms).slice(0, 30).map(t => `- ${t["용어"]}${t["한국어"]?` (${t["한국어"]})`:""}: ${(t["설명"]||"").slice(0,200)}${t["영역"]?` [${t["영역"]}]`:""}`);
+  run.material = {notes:bodies, terms};
+  run.urlByTitle = {}; bodies.forEach(b => { if(b.url) run.urlByTitle[b.title] = b.url; });
+}
+function mzSourceUrl(run, src){
+  const norm = s => String(s||"").replace(/[\\\[\]()「」"'`*_#·:\s]/g, "").toLowerCase();
+  const notes = (run.material && run.material.notes || []).filter(b => b.url);
+  const s = norm(src);
+  if(!s || s===norm("용어집")) return "";
+  const hit = notes.find(b => norm(b.title)===s) || notes.find(b => { const t = norm(b.title); return t && (t.includes(s) || s.includes(t)); });
+  if(hit) return hit.url;
+  return notes.length===1 ? notes[0].url : "";
+}
+function mzPrompt(run, band){
+  const m = run.material;
+  const notes = m.notes.map((b,i)=>`### 노트 ${i+1}: ${b.title}${b.doms?` [영역: ${b.doms}]`:""}\n${b.body || "(본문을 읽지 못했어요. 제목만 참고하세요.)"}`).join("\n\n");
+  const seen = run.seen.slice(-20).map(q=>"- "+q).join("\n");
+  return `너는 학습자의 인출 연습(retrieval practice)용 4지선다 문제를 만드는 출제자다. 아래 [학습 자료]에 들어 있는 내용만으로 문제를 만든다. 자료에 없는 사실을 지어내지 않는다.
+
+조건
+- 문제 유형: ${MZ_BAND_NAME[band]} — ${MZ_BAND_DESC[band]}
+- 문제 수: ${MZ_BATCH}개
+- 한국어로 쓰고, 핵심 용어는 원문을 함께 쓴다(예: 어텐션(attention)).
+- 학습자의 영역별 숙련도: ${mzLevels(run.scope)} (L0 모름, L1 설명 가능, L2 라이브러리 사용, L3 구현·디버깅, L4 설계 판단). 문제의 깊이를 각 영역 숙련도에 맞춘다.
+- 보기 4개는 길이와 형식을 비슷하게 하고, 오답도 그럴듯하게 만든다. 정답은 하나뿐이어야 한다. "모두 맞다"·"모두 틀리다" 보기는 쓰지 않는다.
+- why: 왜 정답인지와 흔한 오해를 2~3문장으로 설명한다.
+- source: 근거가 된 노트 제목을 그대로 쓰거나, 용어집이면 "용어집"이라고 쓴다.
+${seen ? `- 아래 이미 낸 문제와 겹치지 않게 한다:\n${seen}\n` : ""}
+답은 JSON 배열만 쓴다. 형식:
+[{"q":"문제","choices":["보기1","보기2","보기3","보기4"],"answer":0,"why":"해설","source":"노트 제목"}]
+
+[학습 자료]
+${notes || "(노트 없음)"}
+
+### 용어집
+${m.terms.join("\n") || "(용어 없음)"}`;
+}
+function mzValid(x){
+  return x && typeof x.q==="string" && x.q.trim() && Array.isArray(x.choices) && x.choices.length===4 && x.choices.every(c=>typeof c==="string" && c.trim()) && Number.isInteger(Number(x.answer)) && Number(x.answer)>=0 && Number(x.answer)<4;
+}
+function mzShuffleQ(x, band){
+  const order = shuffle([0,1,2,3]);
+  return {band, q:x.q, choices: order.map(i=>x.choices[i]), answer: order.indexOf(Number(x.answer)), why: String(x.why||""), source: String(x.source||"")};
+}
+function mzGen(run, band){
+  if(run.pending[band]) return run.pending[band];
+  const p = (async () => {
+    const sample = await window.claude.use("sample");
+    if(!sample) throw {code:"not_granted"};
+    const out = await sample.json(mzPrompt(run, band), {modelTier:"default", cache:false});
+    const list = (Array.isArray(out) ? out : (out && Array.isArray(out.questions) ? out.questions : [])).filter(mzValid).map(x=>mzShuffleQ(x, band));
+    if(!list.length) throw {code:"invalid_json"};
+    if(run !== MZ) return;
+    run.pools[band].push(...list);
+    list.forEach(q => run.seen.push(q.q));
+  })();
+  run.pending[band] = p;
+  p.then(()=>{ run.pending[band] = null; }, e=>{ run.pending[band] = null; run.genErr[band] = e; });
+  return p;
+}
+function mzPrefetch(run){
+  if(run.demo) return;
+  const f = run.depth + 1;
+  const want = [MZ_BAND(f)];
+  if(f >= 2 && run.cap >= 4) want.push("understand");
+  if(f >= 5 && run.cap >= 7) want.push("apply");
+  want.forEach(b => { if(run.pools[b].length <= 1 && !run.pending[b] && !run.genErr[b]) mzGen(run, b).catch(()=>{}); });
+}
+
+/* 진행 */
+let MZ = null, MZ_OPEN = false;
+const MZ_ERR = {
+  not_granted:"이 페이지가 Claude를 쓰도록 허용되지 않아 문제를 만들 수 없어요.",
+  sampling_disabled:"이 계정에서는 Claude 호출을 쓸 수 없어 문제를 만들 수 없어요.",
+  not_declared:"이 화면에서는 문제를 만들 수 없어요.",
+  capability_disabled:"이 화면에서는 문제를 만들 수 없어요.",
+  capability_removed:"이 화면에서는 문제를 만들 수 없어요.",
+  rate_limited:"요청이 많아 잠시 쉬어야 해요. 조금 뒤에 [다시 시도]를 눌러 주세요.",
+  session_expired:"로그인이 만료됐어요. 다시 로그인한 뒤 시도해 주세요.",
+  invalid_json:"문제를 만들었지만 형식이 맞지 않았어요. [다시 시도]를 눌러 주세요.",
+  refused:"이 자료로는 문제를 만들지 못했어요. 다른 범위를 골라 보세요.",
+  empty_completion:"문제를 만들지 못했어요. [다시 시도]를 눌러 주세요.",
+  prompt_too_large:"자료가 너무 길어 문제를 만들지 못했어요. 영역을 좁혀 보세요."
+};
+const MZ_FATAL = new Set(["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"]);
+function openMaze(){ if(window.matchMedia("(max-width:719px)").matches) document.querySelector(".scene").scrollIntoView({behavior:"smooth", block:"start"}); MZ_OPEN = true; document.querySelector(".scene").classList.add("mz-on"); if(!MZ || MZ.view==="end") MZ = null; dlgClose(); mzRender(); const el = document.getElementById("maze"); el.hidden = false; el.querySelector(".mz-close").focus(); }
+function closeMaze(){ setTimeout(renderTags, 0); if(MZ && !MZ.demo && MZ.asked>0 && !MZ.saved) mzSave(MZ); MZ_OPEN = false; document.querySelector(".scene").classList.remove("mz-on"); document.getElementById("maze").hidden = true; if(window.matchMedia("(max-width:719px)").matches){ gotoFloor("B1"); document.querySelector(".scene").scrollIntoView({block:"start"}); } if(MZ && MZ.view!=="end") MZ = null; }
+async function mzStart(scopeK, demo){
+  const scs = mzScopes();
+  const sc = scopeK==="check" ? (scs[0].check || {k:"check", name:"월간 기억 점검", notes:[], terms:[]}) : (scs.find(s=>s.k===scopeK) || {k:scopeK, name:scopeK, notes:[], terms:[]});
+  const run = {scope:scopeK, scopeName: scopeK==="all"?"전체":scopeK==="check"?"월간 기억 점검":scopeK, check: scopeK==="check" && !demo, demo, cap: demo ? MZ_BASE : mzCap(scopeK), depth:0, asked:0, correct:0,
+    pools:{recall:[],understand:[],apply:[]}, pending:{}, genErr:{}, seen:[], material:null, urlByTitle:{}, view:"loading", cur:null, picked:null, err:"", saved:false, few: sc.notes.length + sc.terms.length <= 2};
+  MZ = run;
+  if(demo){ run.demoQ = MZ_DEMO_Q.slice(); run.maxQ = MZ_DEMO_Q.length; mzNext(); return; }
+  run.maxQ = MZ_MAXQ;
+  run.loadMsg = "노트를 펼치는 중…"; mzRender();
+  await mzPrepare(run, sc);
+  if(run !== MZ) return;
+  run.loadMsg = "Claude가 문제를 만드는 중… (처음 한 번은 조금 걸려요)"; mzRender();
+  mzNext();
+}
+async function mzNext(){
+  const run = MZ; if(!run) return;
+  if(run.depth >= run.cap || run.asked >= run.maxQ){ mzEnd(); return; }
+  if(run.demo){
+    const q = run.demoQ.shift();
+    if(!q){ mzEnd(); return; }
+    run.cur = mzShuffleQ(q, q.band); run.picked = null; run.view = "q"; mzRender(); return;
+  }
+  const band = MZ_BAND(run.depth + 1);
+  if(!run.pools[band].length){
+    run.view = "loading"; run.loadMsg = run.loadMsg || `${MZ_BAND_NAME[band]} 문제를 만드는 중…`; mzRender();
+    delete run.genErr[band];
+    try { await mzGen(run, band); }
+    catch(e){
+      if(run !== MZ) return;
+      const code = e && e.code || "upstream_error";
+      run.view = "error"; run.errCode = code; run.err = MZ_ERR[code] || "문제를 만드는 중에 연결이 끊겼어요. [다시 시도]를 눌러 주세요."; mzRender(); return;
+    }
+    if(run !== MZ) return;
+  }
+  run.loadMsg = "";
+  run.cur = run.pools[band].shift(); run.picked = null; run.view = "q";
+  mzRender(); mzPrefetch(run);
+}
+function mzAnswer(i){
+  const run = MZ; if(!run || run.view!=="q") return;
+  run.picked = i; run.asked++;
+  const bk = MZ_BAND(run.depth + 1); run.bs = run.bs || {}; run.bs[bk] = run.bs[bk] || {a:0, c:0}; run.bs[bk].a++;
+  if(i === run.cur.answer){ run.correct++; run.depth++; run.bs[bk].c++; }
+  run.view = "feedback"; mzRender(); mzPrefetch(run);
+}
+function mzSkip(){ const run = MZ; if(!run || run.view!=="q") return; mzNext(); }
+async function mzEnd(){ const run = MZ; if(!run) return; run.view = "end"; mzRender(); await mzSave(run); if(run===MZ) mzRender(); }
+
+/* 화면 */
+function mzMeter(run){
+  const cells = Array.from({length:MZ_FULL}, (_,i) => { const f = i+1; const cls = f<=run.depth ? "on" : f>run.cap ? "lock" : ""; return `<i class="${cls}" title="지하 ${f}층 · ${MZ_BAND_NAME[MZ_BAND(f)]}"></i>`; }).join("");
+  return `<div class="mz-depth" aria-label="지하 ${run.depth}층 / 열린 층 ${run.cap}층">${cells}</div><div class="mz-bands"><span>1~3 기억</span><span>4~6 이해</span><span>7~10 적용${run.cap<7?" (잠김)":""}</span></div>`;
+}
+function mzRecordLine(){
+  if(MREC.state==="loading" || MREC.state==="idle") return "기록 불러오는 중…";
+  if(MREC.state==="off") return MREC.why + ".";
+  const t = mzTitles().map(t=>t.n);
+  return `최고 기록: 전체 지하 ${mzBest("all")}층${t.length?" · 칭호 "+t.join(", "):""} · 도전 ${num(MREC.data.runs)}회`;
+}
+function mzRender(){
+  const el = document.getElementById("maze"); if(!el) return;
+  const run = MZ;
+  const head = `<div class="mz-head"><b id="mzTitle">수련의 미궁</b>${run?`<span class="mz-chip">${esc(run.scopeName)}${run.demo?" · 예시":""}</span><span class="mz-chip">지하 ${run.depth}층 · ${run.asked}/${run.maxQ||MZ_MAXQ}문제</span>`:""}<button class="mz-close" type="button" aria-label="미궁 닫기">×</button></div>`;
+  let body = "";
+  if(!run){
+    const scopes = mzScopes();
+    const has = scopes[0].notes.length + scopes[0].terms.length > 0;
+    const demoView = isDemo();
+    body = `<p class="mz-lead">학습 노트로 만든 문제를 풀며 내려가는 연습장이에요. 맞히면 한 층 내려가고, 틀려도 해설을 보고 같은 층에서 다음 문제를 풀면 돼요. 경험치와 숙련도는 바뀌지 않아요.</p>
+      <p class="mz-rec">${esc(mzRecordLine())}</p>
+      ${demoView ? `<p class="mz-note">지금은 예시 데이터를 보고 있어요. 어느 범위를 골라도 미리 넣어 둔 예시 문제로 진행하고, 기록은 남기지 않아요.</p>` : ""}
+      ${scopes[0].check ? `<div class="mz-check"><b>이달의 월간 기억 점검</b><p>14일 넘게 지난 노트 ${scopes[0].check.notes.length}개${scopes[0].check.terms.length?`·용어 ${scopes[0].check.terms.length}개`:""}로 문제를 내요. 이번 한 번의 도전이 점검 기록(정답률)으로 남아요. 다음 점검은 30일 뒤예요.</p><button type="button" class="btn primary" data-scope="check">점검 시작</button></div>` : ""}
+      ${!has && !demoView ? `<div class="mz-empty"><b>첫 노트가 생기면 열려요</b><p>문제 재료는 학습 노트(번역본·학습 가이드·논문 해설·개념 정리)와 용어집이에요. 지금은 둘 다 비어 있어요.</p></div>` : `<h4 class="mz-h">범위를 고르세요</h4><div class="mz-scopes">${scopes.filter(s=>s.notes.length+s.terms.length>0).map(s=>{ const cap = mzCap(s.k); const room = C.rooms.find(r=>r.k===s.k); const best = mzBest(s.k);
+        return `<button type="button" class="mz-scope" data-scope="${esc(s.k)}"><b>${esc(s.name)}</b><span>노트 ${s.notes.length} · 용어 ${s.terms.length}${room?` · ${room.diag?"L"+room.lv:"미진단"}`:""}</span><span>${cap>=7?"10층까지 열림":"6층까지 · 7층부터는 "+(s.k==="all"?"L2 영역이 생기면":"이 영역이 L2가 되면")+" 열려요"}</span>${MREC.state==="ready"?`<span>최고 지하 ${best}층</span>`:""}</button>`; }).join("")}</div>`}
+      <div class="mz-actions">${!has && !demoView ? `<button type="button" class="btn primary" data-demo="1">예시로 해 보기</button>` : ""}<button type="button" class="btn" data-x="close">닫기</button></div>
+      <p class="mz-foot">문제는 Claude가 만들어요(AI 생성 문제). 처음 문제를 만들 때 Claude 사용 허용을 한 번 물어봐요. 기록은 이 계정에만 저장돼요.</p>`;
+  } else if(run.view==="loading"){
+    body = `${mzMeter(run)}<p class="mz-wait" role="status">${esc(run.loadMsg || "준비하는 중…")}</p><div class="mz-actions"><button type="button" class="btn" data-x="quit">그만두기</button></div>`;
+  } else if(run.view==="error"){
+    const fatal = MZ_FATAL.has(run.errCode);
+    body = `${mzMeter(run)}<p class="mz-note">${esc(run.err)}</p><div class="mz-actions">${fatal?"":`<button type="button" class="btn primary" data-x="retry">다시 시도</button>`}<button type="button" class="btn" data-x="${run.asked?"finish":"quit"}">${run.asked?"여기서 마치기":"돌아가기"}</button></div>`;
+  } else if(run.view==="q" || run.view==="feedback"){
+    const q = run.cur, fb = run.view==="feedback";
+    const floor = fb ? (run.picked===q.answer ? run.depth : run.depth+1) : run.depth+1;
+    const url = mzSourceUrl(run, q.source);
+    const right = fb && run.picked===q.answer;
+    const done = fb && (run.depth >= run.cap || run.asked >= run.maxQ || (run.demo && !run.demoQ.length));
+    body = `${mzMeter(run)}
+      <div class="mz-meta"><span class="mz-ai">${run.demo?"예시 문제":"AI 생성 문제"}</span><span>지하 ${floor}층 · ${MZ_BAND_NAME[q.band]}</span></div>
+      <p class="mz-q">${esc(q.q)}</p>
+      <div class="mz-opts">${q.choices.map((c,i)=>`<button type="button" class="mz-opt${fb&&i===q.answer?" right":""}${fb&&i===run.picked?" picked":""}" data-opt="${i}" ${fb?"disabled":""}><span class="mz-n">${i+1}</span>${esc(c)}</button>`).join("")}</div>
+      ${fb ? `<div class="mz-why"><b>${right ? `정답이에요. 지하 ${run.depth}층으로 내려가요.` : `정답은 ${q.answer+1}번이에요. 같은 층에서 다음 문제를 풀어요.`}</b><p>${esc(q.why)}</p><span class="mz-src">근거: ${url?`<a href="${esc(url)}" target="_blank" rel="noopener">${esc(q.source)}</a>`:esc(q.source||"표시 없음")}</span></div>` : ""}
+      ${run.few ? `<p class="mz-foot">이 범위는 재료가 적어 비슷한 문제가 나올 수 있어요.</p>` : ""}
+      <div class="mz-actions">${fb ? (done ? `<button type="button" class="btn primary" data-x="end">결과 보기</button>` : `<button type="button" class="btn primary" data-x="next">다음 문제</button>`) : `<button type="button" class="btn ghost-btn" data-x="skip">문제가 이상해요 (넘기기)</button>`}<button type="button" class="btn" data-x="finish">여기서 마치기</button></div>`;
+  } else if(run.view==="end"){
+    const best = run.demo ? null : Math.max(run.depth, num(run.prevBest));
+    const isNew = !run.demo && run.saved && !run.saveErr && run.depth > num(run.prevBest);
+    const titles = run.newTitles || [];
+    body = `${mzMeter(run)}
+      <div class="mz-result"><b>이번 도전: 지하 ${run.depth}층</b><span>${run.asked}문제 중 ${run.correct}개 정답 · ${esc(run.scopeName)}</span>
+      ${run.demo ? `<span>예시 도전이라 기록은 남기지 않았어요.</span>` : run.asked===0 ? `<span>푼 문제가 없어 기록하지 않았어요.</span>` : MREC.state!=="ready" ? `<span>${esc(MREC.why||"기록을 저장할 수 없는 화면이에요")}. 이번 결과는 화면에만 보여요.</span>` : run.saveErr ? `<span>${esc(run.saveErr)}</span>` : run.saved ? `<span>${isNew?"새 최고 기록이에요! ":""}이 범위 최고 기록: 지하 ${best}층</span>` : `<span>기록 저장 중…</span>`}
+      ${titles.map(t=>`<span class="mz-title">칭호 「${esc(t)}」를 얻었어요</span>`).join("")}
+      ${run.checkSaved && !run.saveErr ? `<span class="mz-title">월간 기억 점검 기록: ${run.asked}문제 중 ${run.correct}개 정답. 다음 점검은 30일 뒤예요.</span>` : ""}</div>
+      ${run.cap < 7 ? `<p class="mz-note">7층부터는 적용 문제예요. ${run.scope==="all"?"숙련도 L2 영역이 생기면":esc(run.scope)+" 숙련도가 L2가 되면"} 열려요. 숙련도는 시험관이 관문 시험으로 올려요.</p>` : ""}
+      <div class="mz-actions"><button type="button" class="btn primary" data-x="again">다시 도전</button><button type="button" class="btn" data-x="close">닫기</button></div>`;
+  }
+  el.innerHTML = head + `<div class="mz-body">${body}</div>`;
+  if(MZ_OPEN && window.matchMedia("(max-width:719px)").matches){ const r = el.getBoundingClientRect(); if(r.top < 0) el.scrollIntoView({block:"start"}); }
+  el.querySelector(".mz-close").onclick = closeMaze;
+  el.querySelectorAll("[data-scope]").forEach(b => b.onclick = () => mzStart(b.dataset.scope, isDemo()));
+  el.querySelectorAll("[data-demo]").forEach(b => b.onclick = () => mzStart("all", true));
+  el.querySelectorAll("[data-opt]").forEach(b => b.onclick = () => mzAnswer(Number(b.dataset.opt)));
+  el.querySelectorAll("[data-x]").forEach(b => b.onclick = () => {
+    const x = b.dataset.x;
+    if(x==="close") closeMaze();
+    else if(x==="quit"){ MZ = null; mzRender(); }
+    else if(x==="retry"){ MZ.view = "loading"; mzNext(); }
+    else if(x==="skip") mzSkip();
+    else if(x==="next") mzNext();
+    else if(x==="end" || x==="finish") mzEnd();
+    else if(x==="again"){ MZ = null; mzRender(); }
+  });
+}
+
+
+/* ---------- 폰: 두 손가락 확대·축소 (M4) ---------- */
+const ZOOM = {z:1, min:1, max:2.5, start:null};
+function zoomSet(z, fx, fy){
+  const tw = document.getElementById("tower"), r = tw.getBoundingClientRect();
+  const old = ZOOM.z; z = Math.min(ZOOM.max, Math.max(ZOOM.min, z));
+  if(fx===undefined){ fx = r.width/2; fy = r.height/2; }
+  const cx = tw.scrollLeft + fx, cy = tw.scrollTop + fy;
+  ZOOM.z = z; tw.style.setProperty("--z", z.toFixed(3)); tw.style.scrollBehavior = "auto";
+  tw.scrollLeft = cx * z/old - fx; tw.scrollTop = cy * z/old - fy;
+  document.getElementById("zoomReset").hidden = z <= 1.01;
+  tw.style.scrollBehavior = "";
+  saveAnchor(); /* 확대 초점을 유지한 위치를 새 기준으로 (층 기억이 되돌리지 않게) */
+  try { localStorage.setItem("guildZoom", String(z)); } catch(e){}
+}
+(function initZoom(){
+  const tw = document.getElementById("tower");
+  const mobile = () => window.matchMedia("(max-width:719px)").matches;
+  const dist = t => Math.hypot(t[0].clientX-t[1].clientX, t[0].clientY-t[1].clientY);
+  tw.addEventListener("touchstart", e => { if(mobile() && e.touches.length===2){ ZOOM.start = {d:dist(e.touches), z:ZOOM.z}; } }, {passive:true});
+  tw.addEventListener("touchmove", e => {
+    if(!ZOOM.start || e.touches.length!==2) return;
+    e.preventDefault();
+    const r = tw.getBoundingClientRect();
+    const fx = (e.touches[0].clientX+e.touches[1].clientX)/2 - r.left, fy = (e.touches[0].clientY+e.touches[1].clientY)/2 - r.top;
+    zoomSet(ZOOM.start.z * dist(e.touches)/ZOOM.start.d, fx, fy);
+  }, {passive:false});
+  tw.addEventListener("touchend", e => { if(e.touches.length<2) ZOOM.start = null; }, {passive:true});
+  document.getElementById("zoomReset").onclick = () => zoomSet(1);
+  let saved = 1; try { saved = Number(localStorage.getItem("guildZoom")) || 1; } catch(e){}
+  if(mobile() && saved > 1) requestAnimationFrame(()=>zoomSet(saved));
+})();
+
+/* ---------- 실행 ---------- */
+let pending = false;
+function schedule(){ if(pending) return; pending = true; requestAnimationFrame(()=>{ pending=false; render(); }); }
+function render(){
+  C = compute(currentData());
+  qzEnsure(C.quizzes);
+  renderTop(C); renderScene(C); renderTabs(); renderPane(); renderNews(C);
+}
+document.getElementById("dlgClose").onclick = dlgClose;
+document.addEventListener("keydown", e => { if(e.key==="Escape"){ if(FX.open) fxClose(); else if(MZ_OPEN) closeMaze(); else dlgClose(); } });
+setInterval(()=>{ if(C) renderTop(C); }, 60e3);
+window.matchMedia("(max-width:719px)").addEventListener("change", () => schedule());
+render();
+/* 포트폴리오 데모: 외부 연결 없이 예시 데이터로만 동작한다 */
+LIVE.view = "demo"; LIVE.mode = "fallback";
+LIVE.fallbackWhy = "포트폴리오용 데모예요. 실제 서비스는 Notion의 학습 데이터를 읽지만, 여기서는 예시 데이터로 동작해요";
+MREC.state = "off"; MREC.why = "데모라 기록을 남기지 않아요";
+schedule();
+</script>
+</body>
+</html>
